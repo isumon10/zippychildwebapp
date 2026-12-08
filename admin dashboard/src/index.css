@@ -1,0 +1,94 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --zippy-primary: #FF5D1E;
+  --zippy-primary-hover: #E64D10;
+  --zippy-text: #331103;
+  --zippy-text-muted: #7C5B4B;
+  --zippy-page-bg: #FAF7EE;
+  --zippy-card-bg: #FFFFFF;
+  --zippy-surface-bg: #F5EFE2;
+  --zippy-border: #EADFD0;
+  --zippy-button-bg: #FF5D1E;
+  --zippy-button-text: #FFFFFF;
+  --zippy-footer-bg: #331103;
+  --zippy-footer-text: #FAF7EE;
+
+  --zippy-font-bn: 'Anek Bangla', 'Noto Sans Bengali', sans-serif;
+  --zippy-font-en-display: 'Fredoka', 'Poppins', sans-serif;
+  --zippy-font-en-body: 'Nunito', 'Quicksand', sans-serif;
+  --zippy-heading-weight: 700;
+  --zippy-body-weight: 500;
+  --zippy-font-scale: 1;
+}
+
+.dark {
+  --zippy-primary: #FF753F;
+  --zippy-primary-hover: #FF5D1E;
+  --zippy-text: #FAF3E8;
+  --zippy-text-muted: #CBB8A6;
+  --zippy-page-bg: #1A0F0A;
+  --zippy-card-bg: #261710;
+  --zippy-surface-bg: #311E15;
+  --zippy-border: #442B1F;
+  --zippy-button-bg: #FF753F;
+  --zippy-button-text: #1A0F0A;
+  --zippy-footer-bg: #120905;
+  --zippy-footer-text: #FAF3E8;
+}
+
+@layer base {
+  html {
+    font-size: calc(16px * var(--zippy-font-scale, 1));
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--zippy-page-bg);
+    color: var(--zippy-text);
+    font-family: var(--zippy-font-en-body), var(--zippy-font-bn);
+    font-weight: var(--zippy-body-weight);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  html[data-lang="bn"] body {
+    font-family: var(--zippy-font-bn), var(--zippy-font-en-body);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--zippy-font-en-display), var(--zippy-font-bn);
+    font-weight: var(--zippy-heading-weight);
+  }
+
+  html[data-lang="bn"] h1,
+  html[data-lang="bn"] h2,
+  html[data-lang="bn"] h3,
+  html[data-lang="bn"] h4,
+  html[data-lang="bn"] .font-display {
+    font-family: var(--zippy-font-bn), var(--zippy-font-en-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(51, 17, 3, 0.16);
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(250, 243, 232, 0.2);
+}

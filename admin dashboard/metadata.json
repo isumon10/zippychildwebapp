@@ -1,0 +1,8 @@
+{
+  "name": "Zippy — Admin Dashboard & Site Manager",
+  "description": "Standalone Admin Dashboard, Real-State Analytics, RBAC Team Manager, and Bilingual CMS Site Manager for Zippy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#FF5D1E" />
+  <rect x="20" y="20" width="472" height="472" rx="96" stroke="#FAF7EE" stroke-opacity="0.22" stroke-width="8" />
+  <!-- Open Picture Storybook -->
+  <path
+    d="M108 176C108 158.327 122.327 144 140 144H224C241.673 144 256 158.327 256 176V356C256 342.745 245.255 332 232 332H140C122.327 332 108 317.673 108 300V176Z"
+    fill="#FAF7EE"
+    stroke="#331103"
+    stroke-width="14"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M404 176C404 158.327 389.673 144 372 144H288C270.327 144 256 158.327 256 176V356C256 342.745 266.745 332 280 332H372C389.673 332 404 317.673 404 300V176Z"
+    fill="#FAF7EE"
+    stroke="#331103"
+    stroke-width="14"
+    stroke-linejoin="round"
+  />
+  <!-- Spine Accent -->
+  <path d="M256 172V358" stroke="#331103" stroke-width="14" stroke-linecap="round" />
+  <!-- Left Page Story Lines -->
+  <path d="M144 202H216" stroke="#0D6E66" stroke-width="14" stroke-linecap="round" />
+  <path d="M144 240H216" stroke="#331103" stroke-opacity="0.55" stroke-width="12" stroke-linecap="round" />
+  <path d="M144 276H196" stroke="#331103" stroke-opacity="0.55" stroke-width="12" stroke-linecap="round" />
+  <!-- Right Page Sparkle / Star & Bookmark -->
+  <path
+    d="M332 184L343.5 210.5L372 214L350 233.5L356 262L332 247.5L308 262L314 233.5L292 214L320.5 210.5L332 184Z"
+    fill="#FF5D1E"
+    stroke="#331103"
+    stroke-width="10"
+    stroke-linejoin="round"
+  />
+  <path d="M294 288H366" stroke="#0D6E66" stroke-width="12" stroke-linecap="round" />
+  <!-- Bottom Ribbon Bookmark -->
+  <path
+    d="M234 342V396L256 380L278 396V342"
+    fill="#0D6E66"
+    stroke="#331103"
+    stroke-width="12"
+    stroke-linejoin="round"
+  />
+</svg>

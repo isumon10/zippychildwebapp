@@ -1,0 +1,8 @@
+.env
+node_modules/
+dist/
+build/
+coverage/
+website/.data/
+backend/.zippy-admin-store/
+admin dashboard/.aistudio/artifacts/

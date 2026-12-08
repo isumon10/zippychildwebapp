@@ -1,0 +1,8 @@
+{
+  "name": "Zippy — Bilingual Children's Picture Storybooks",
+  "description": "A bilingual Bangla and English children's picture storybook platform featuring illustrated tales, series collections, and interactive cover editions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

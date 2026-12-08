@@ -1,0 +1,456 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.bedtime, .bedtime *));
+
+@theme {
+  --color-zippy-primary: var(--zippy-primary, #ff5d1e);
+  --color-zippy-primary-hover: var(--zippy-primary-hover, #e54e12);
+  --color-zippy-primary-text: var(--zippy-primary, #ff5d1e);
+  --color-zippy-cream: var(--zippy-page-bg, #faf7ee);
+  --color-zippy-cream-rich: #fffdd0;
+  --color-zippy-sky: #eaf4fb;
+  --color-zippy-teal: var(--zippy-teal, #0d6e66);
+  --color-zippy-teal-soft: #e6f4f3;
+  --color-zippy-orange: var(--zippy-primary, #ff5d1e);
+  --color-zippy-orange-hover: var(--zippy-primary-hover, #e54e12);
+
+  --font-display-en: "Quicksand", "Nunito", system-ui, sans-serif;
+  --font-display-bn: "Anek Bangla", sans-serif;
+  --font-body-en: "Nunito", "Quicksand", system-ui, sans-serif;
+  --font-body-bn: "Anek Bangla", sans-serif;
+
+  --font-display: var(--font-display-en);
+  --font-sans: var(--font-body-en);
+  --font-bangla: var(--font-body-bn);
+}
+
+:root {
+  --zippy-primary: #ff5d1e;
+  --zippy-primary-hover: #e54e12;
+  --zippy-text: #331103;
+  --zippy-page-bg: #faf7ee;
+  --zippy-section-bg: #ffffff;
+  --zippy-card-bg: #ffffff;
+  --zippy-btn-bg: #ff5d1e;
+  --zippy-btn-text: #331103;
+  --zippy-sec-btn-bg: #ffffff;
+  --zippy-sec-btn-text: #331103;
+  --zippy-teal: #0d6e66;
+  --zippy-footer-bg: #ff5d1e;
+
+  --zippy-heading-weight: 700;
+  --zippy-heading-style: normal;
+  --zippy-heading-transform: none;
+  --zippy-heading-scale: 1;
+  --zippy-subtitle-weight: 600;
+  --zippy-subtitle-style: normal;
+  --zippy-subtitle-scale: 1;
+  --zippy-body-weight: 400;
+  --zippy-body-style: normal;
+  --zippy-body-scale: 1;
+}
+
+@layer base {
+  html {
+    font-size: calc(16px * var(--zippy-body-scale, 1));
+    font-family: var(--font-body-en);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--zippy-page-bg);
+    color: var(--zippy-text);
+    font-family: var(--font-body-en);
+    font-size: 1rem;
+    font-weight: var(--zippy-body-weight, 400);
+    font-style: var(--zippy-body-style, normal);
+    line-height: 1.6;
+    letter-spacing: 0.005em;
+    word-spacing: 0.05em;
+  }
+
+  /* Headings: Quicksand (or custom display font) in EN; Anek Bangla (or custom BN font) in BN */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display-en);
+    font-weight: var(--zippy-heading-weight, 700);
+    font-style: var(--zippy-heading-style, normal);
+    text-transform: var(--zippy-heading-transform, none);
+    line-height: 1.28;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  h1 {
+    line-height: 1.25;
+    font-size: calc(1.875rem * var(--zippy-heading-scale, 1));
+  }
+
+  @media (min-width: 640px) {
+    h1 {
+      font-size: calc(2.25rem * var(--zippy-heading-scale, 1));
+    }
+  }
+
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: var(--zippy-subtitle-weight, 600);
+    font-style: var(--zippy-subtitle-style, normal);
+    line-height: 1.32;
+  }
+
+  .zippy-subtitle {
+    font-weight: var(--zippy-subtitle-weight, 600);
+    font-style: var(--zippy-subtitle-style, normal);
+    font-size: calc(1rem * var(--zippy-subtitle-scale, 1));
+  }
+
+  /* Buttons & Navigation Labels */
+  button,
+  [role="button"],
+  .zippy-btn,
+  .zippy-nav {
+    font-family: var(--font-display-en);
+    font-weight: 500;
+    letter-spacing: 0.008em;
+    word-spacing: 0.04em;
+  }
+
+  /* Show hand pointer cursor on hover for all clickable buttons & interactive elements */
+  a[href],
+  button:not(:disabled),
+  [type="button"]:not(:disabled),
+  [type="submit"]:not(:disabled),
+  [type="reset"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  .zippy-btn,
+  .zippy-nav {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* Bengali typography: Anek Bangla (or selected BN font) across all Bangla elements */
+  html[data-lang="bn"],
+  :lang(bn),
+  [lang="bn"] {
+    font-family: var(--font-body-bn);
+    line-height: 1.68;
+    letter-spacing: 0 !important;
+    word-spacing: 0.06em;
+  }
+
+  html[data-lang="bn"] body,
+  html[data-lang="bn"] p,
+  html[data-lang="bn"] li,
+  html[data-lang="bn"] span,
+  html[data-lang="bn"] a,
+  html[data-lang="bn"] label,
+  html[data-lang="bn"] dt,
+  html[data-lang="bn"] dd,
+  html[data-lang="bn"] input,
+  html[data-lang="bn"] textarea,
+  html[data-lang="bn"] select,
+  html[data-lang="bn"] nav,
+  html[data-lang="bn"] footer,
+  [lang="bn"] p,
+  [lang="bn"] li,
+  [lang="bn"] span,
+  [lang="bn"] a,
+  [lang="bn"] label {
+    font-family: var(--font-body-bn);
+    letter-spacing: 0 !important;
+  }
+
+  html[data-lang="bn"] body,
+  html[data-lang="bn"] p,
+  html[data-lang="bn"] li,
+  html[data-lang="bn"] dt,
+  html[data-lang="bn"] dd,
+  html[data-lang="bn"] input,
+  html[data-lang="bn"] textarea {
+    font-weight: var(--zippy-body-weight, 400);
+    font-style: var(--zippy-body-style, normal);
+    line-height: 1.68;
+    word-spacing: 0.06em;
+  }
+
+  html[data-lang="bn"] h1,
+  html[data-lang="bn"] h2,
+  html[data-lang="bn"] h3,
+  html[data-lang="bn"] h4,
+  html[data-lang="bn"] h5,
+  html[data-lang="bn"] h6,
+  [lang="bn"] h1,
+  [lang="bn"] h2,
+  [lang="bn"] h3,
+  [lang="bn"] h4,
+  [lang="bn"] h5,
+  [lang="bn"] h6,
+  h1:lang(bn),
+  h2:lang(bn),
+  h3:lang(bn),
+  h4:lang(bn),
+  h5:lang(bn),
+  h6:lang(bn) {
+    font-family: var(--font-display-bn);
+    font-weight: var(--zippy-heading-weight, 700);
+    font-style: var(--zippy-heading-style, normal);
+    line-height: 1.38;
+    letter-spacing: 0 !important;
+    word-spacing: 0.06em;
+  }
+
+  html[data-lang="bn"] h3,
+  html[data-lang="bn"] h4,
+  html[data-lang="bn"] h5,
+  html[data-lang="bn"] h6,
+  [lang="bn"] h3,
+  [lang="bn"] h4,
+  [lang="bn"] h5,
+  [lang="bn"] h6,
+  h3:lang(bn),
+  h4:lang(bn),
+  h5:lang(bn),
+  h6:lang(bn) {
+    font-weight: var(--zippy-subtitle-weight, 600);
+    font-style: var(--zippy-subtitle-style, normal);
+    line-height: 1.4;
+  }
+
+  html[data-lang="bn"] button,
+  html[data-lang="bn"] [role="button"],
+  html[data-lang="bn"] .zippy-btn,
+  html[data-lang="bn"] .zippy-nav,
+  [lang="bn"] button,
+  [lang="bn"] [role="button"],
+  [lang="bn"] .zippy-btn,
+  [lang="bn"] .zippy-nav,
+  button:lang(bn),
+  [role="button"]:lang(bn),
+  .zippy-btn:lang(bn),
+  .zippy-nav:lang(bn) {
+    font-family: var(--font-display-bn);
+    font-weight: 500;
+    letter-spacing: 0 !important;
+    word-spacing: 0.06em;
+  }
+
+  /* English explicit override inside bilingual contexts */
+  :lang(en),
+  [lang="en"],
+  html[data-lang="bn"] :lang(en),
+  html[data-lang="bn"] [lang="en"] {
+    font-family: var(--font-body-en);
+    line-height: 1.6;
+    letter-spacing: 0.005em;
+    word-spacing: 0.05em;
+  }
+
+  [lang="en"] h1,
+  [lang="en"] h2,
+  [lang="en"] h3,
+  [lang="en"] h4,
+  [lang="en"] h5,
+  [lang="en"] h6,
+  h1:lang(en),
+  h2:lang(en),
+  h3:lang(en),
+  h4:lang(en),
+  h5:lang(en),
+  h6:lang(en),
+  html[data-lang="bn"] [lang="en"] h1,
+  html[data-lang="bn"] [lang="en"] h2,
+  html[data-lang="bn"] [lang="en"] h3,
+  html[data-lang="bn"] [lang="en"] h4,
+  html[data-lang="bn"] [lang="en"] h5,
+  html[data-lang="bn"] [lang="en"] h6 {
+    font-family: var(--font-display-en);
+    font-weight: var(--zippy-heading-weight, 700);
+    font-style: var(--zippy-heading-style, normal);
+    text-transform: var(--zippy-heading-transform, none);
+    line-height: 1.28;
+    letter-spacing: 0;
+  }
+
+  [lang="en"] h3,
+  [lang="en"] h4,
+  [lang="en"] h5,
+  [lang="en"] h6,
+  h3:lang(en),
+  h4:lang(en),
+  h5:lang(en),
+  h6:lang(en) {
+    font-weight: var(--zippy-subtitle-weight, 600);
+    font-style: var(--zippy-subtitle-style, normal);
+    line-height: 1.32;
+  }
+
+  [lang="en"] button,
+  [lang="en"] [role="button"],
+  [lang="en"] .zippy-btn,
+  [lang="en"] .zippy-nav,
+  button:lang(en),
+  [role="button"]:lang(en),
+  .zippy-btn:lang(en),
+  .zippy-nav:lang(en),
+  html[data-lang="bn"] button:lang(en),
+  html[data-lang="bn"] [role="button"]:lang(en),
+  html[data-lang="bn"] .zippy-btn:lang(en),
+  html[data-lang="bn"] .zippy-nav:lang(en) {
+    font-family: var(--font-display-en);
+    font-weight: 500;
+    letter-spacing: 0.008em;
+    word-spacing: 0.04em;
+  }
+
+  /* Multi-paragraph reading prose spacing & comfortable measure (55–75ch) */
+  .prose-reading {
+    max-width: 68ch;
+  }
+
+  .prose-reading p {
+    margin-bottom: 1.25em;
+  }
+
+  .prose-reading p:last-child {
+    margin-bottom: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Custom Site Theme helper rules when admin customizes colors */
+.zippy-btn-primary {
+  background-color: var(--zippy-btn-bg, #ff5d1e);
+  color: var(--zippy-btn-text, #331103);
+}
+.zippy-btn-primary:hover {
+  background-color: var(--zippy-primary-hover, #e54e12);
+}
+
+.zippy-btn-secondary {
+  background-color: var(--zippy-sec-btn-bg, #ffffff);
+  color: var(--zippy-sec-btn-text, #331103);
+}
+
+.zippy-surface-card {
+  background-color: var(--zippy-card-bg, #ffffff);
+  color: var(--zippy-text, #331103);
+}
+
+.zippy-surface-section {
+  background-color: var(--zippy-section-bg, #ffffff);
+  color: var(--zippy-text, #331103);
+}
+
+/* Custom typography overrides for customer-facing pages when non-default values are configured */
+html[data-custom-heading-weight="true"] main:not(:has([data-admin="true"])) h1,
+html[data-custom-heading-weight="true"] main:not(:has([data-admin="true"])) h2,
+html[data-custom-heading-weight="true"] footer h2 {
+  font-weight: var(--zippy-heading-weight) !important;
+}
+
+html[data-custom-heading-style="true"] main:not(:has([data-admin="true"])) h1,
+html[data-custom-heading-style="true"] main:not(:has([data-admin="true"])) h2,
+html[data-custom-heading-style="true"] footer h2 {
+  font-style: var(--zippy-heading-style) !important;
+}
+
+html[data-custom-heading-transform="true"] main:not(:has([data-admin="true"])) h1,
+html[data-custom-heading-transform="true"] main:not(:has([data-admin="true"])) h2,
+html[data-custom-heading-transform="true"] footer h2 {
+  text-transform: var(--zippy-heading-transform) !important;
+}
+
+html[data-custom-heading-scale="true"] main:not(:has([data-admin="true"])) h1 {
+  font-size: calc(2.25rem * var(--zippy-heading-scale, 1)) !important;
+}
+
+html[data-custom-heading-scale="true"] main:not(:has([data-admin="true"])) h2 {
+  font-size: calc(1.75rem * var(--zippy-heading-scale, 1)) !important;
+}
+
+html[data-custom-subtitle-weight="true"] main:not(:has([data-admin="true"])) h3,
+html[data-custom-subtitle-weight="true"] main:not(:has([data-admin="true"])) h4,
+html[data-custom-subtitle-weight="true"] main:not(:has([data-admin="true"])) .zippy-subtitle,
+html[data-custom-subtitle-weight="true"] footer h3 {
+  font-weight: var(--zippy-subtitle-weight) !important;
+}
+
+html[data-custom-subtitle-style="true"] main:not(:has([data-admin="true"])) h3,
+html[data-custom-subtitle-style="true"] main:not(:has([data-admin="true"])) h4,
+html[data-custom-subtitle-style="true"] main:not(:has([data-admin="true"])) .zippy-subtitle,
+html[data-custom-subtitle-style="true"] footer h3 {
+  font-style: var(--zippy-subtitle-style) !important;
+}
+
+html[data-custom-subtitle-scale="true"] main:not(:has([data-admin="true"])) h3,
+html[data-custom-subtitle-scale="true"] main:not(:has([data-admin="true"])) h4,
+html[data-custom-subtitle-scale="true"] main:not(:has([data-admin="true"])) .zippy-subtitle {
+  font-size: calc(1.125rem * var(--zippy-subtitle-scale, 1)) !important;
+}
+
+html[data-custom-body-weight="true"] main:not(:has([data-admin="true"])) p:not(.zippy-subtitle),
+html[data-custom-body-weight="true"] footer p {
+  font-weight: var(--zippy-body-weight) !important;
+}
+
+html[data-custom-body-style="true"] main:not(:has([data-admin="true"])) p:not(.zippy-subtitle),
+html[data-custom-body-style="true"] footer p {
+  font-style: var(--zippy-body-style) !important;
+}
+
+@keyframes storyFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes storyScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes storyGentleFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.story-paused {
+  animation-play-state: paused !important;
+}
