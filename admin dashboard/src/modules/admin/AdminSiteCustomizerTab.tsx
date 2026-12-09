@@ -22,10 +22,12 @@ import {
   DEFAULT_TYPOGRAPHY,
   SiteNavLink,
 } from '../../types/siteConfig';
-import { readFileAsDataUrl } from '../../utils/fileUpload';
+import { useAuth } from '../../context/AuthContext';
+import { uploadAdminMediaFile } from './cmsApi';
 
 export function AdminSiteCustomizerTab() {
   const { draftConfig, updateDraftConfig, saveDraftChanges, publishSiteConfig } = useContent();
+  const { token } = useAuth();
   const { lang } = useLanguage();
 
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -40,10 +42,10 @@ export function AdminSiteCustomizerTab() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const res = await readFileAsDataUrl(file, 'image');
+      const { url } = await uploadAdminMediaFile(token, file);
       updateDraftConfig((prev) => ({
         ...prev,
-        branding: { ...prev.branding, [field]: res.dataUrl },
+        branding: { ...prev.branding, [field]: url },
       }));
       setUploadError(null);
     } catch (err) {

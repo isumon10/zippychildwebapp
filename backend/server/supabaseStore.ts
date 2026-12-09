@@ -97,7 +97,7 @@ export async function upsertContent(
   input: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const id = typeof input.id === 'string' && input.id.trim() ? input.id : crypto.randomUUID();
-  const payload = { ...input, id };
+  const payload: Record<string, unknown> = { ...input, id };
   const row = {
     id,
     slug: typeof payload.slug === 'string' ? payload.slug : null,
@@ -172,6 +172,8 @@ export async function uploadToSupabaseStorage(input: {
     .split('/')
     .map(encodeURIComponent)
     .join('/')}`;
+  const body = new Uint8Array(new ArrayBuffer(input.bytes.byteLength));
+  body.set(input.bytes);
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: {
@@ -180,7 +182,7 @@ export async function uploadToSupabaseStorage(input: {
       'Content-Type': input.mimeType,
       'x-upsert': 'true',
     },
-    body: input.bytes,
+    body,
   });
   if (!response.ok) {
     throw new SupabaseStoreError(502, 'SUPABASE_UPLOAD_FAILED', 'Supabase Storage rejected the upload.');

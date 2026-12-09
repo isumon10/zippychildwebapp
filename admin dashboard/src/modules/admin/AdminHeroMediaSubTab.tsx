@@ -16,8 +16,7 @@ import { useContent } from '../../context/ContentContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { DEFAULT_SITE_CONFIG, HeroMediaSlide } from '../../types/siteConfig';
-import { readFileAsDataUrl } from '../../utils/fileUpload';
-import { uploadAdminMediaImage } from './cmsApi';
+import { uploadAdminMediaFile } from './cmsApi';
 import { SafeImage } from '../../components/SafeImage';
 import { AuthModal } from '../../components/AuthModal';
 import { ReaderAccessGate } from '../../components/ReaderAccessGate';
@@ -60,8 +59,7 @@ export function AdminHeroMediaSubTab() {
           : 'Only PNG, JPEG, or WebP images are supported.',
       );
     }
-    const res = await readFileAsDataUrl(file, 'image');
-    const uploaded = await uploadAdminMediaImage(token, res.dataUrl);
+    const uploaded = await uploadAdminMediaFile(token, file);
     return uploaded.url;
   };
 
@@ -166,9 +164,13 @@ export function AdminHeroMediaSubTab() {
     setSlideSubtitleBn('');
   };
 
-  const handleSaveDraftClick = () => {
+  const handleSaveDraftClick = async () => {
     setError(null);
-    saveDraftChanges();
+    const saved = await saveDraftChanges();
+    if (!saved) {
+      setError(lang === 'bn' ? 'ড্রাফট সেভ হয়নি। সার্ভার সংযোগ পরীক্ষা করুন।' : 'Draft was not saved. Check the server connection.');
+      return;
+    }
     setStatusNotice(
       lang === 'bn'
         ? 'ড্রাফট পরিবর্তন সংরক্ষিত হয়েছে এবং সব ট্যাবে সিঙ্ক হয়েছে।'
@@ -176,9 +178,13 @@ export function AdminHeroMediaSubTab() {
     );
   };
 
-  const handlePublishClick = () => {
+  const handlePublishClick = async () => {
     setError(null);
-    publishSiteConfig();
+    const published = await publishSiteConfig();
+    if (!published) {
+      setError(lang === 'bn' ? 'পাবলিশ হয়নি। সার্ভার সংযোগ পরীক্ষা করুন।' : 'Changes were not published. Check the server connection.');
+      return;
+    }
     setStatusNotice(
       lang === 'bn'
         ? 'নতুন ব্র্যান্ডিং ও অথ পপআপ আর্ট পাবলিশ করা হয়েছে!'

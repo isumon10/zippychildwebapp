@@ -3317,7 +3317,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
     app.use('*', async (req, res, next) => {
-      if (req.method !== 'GET' || req.originalUrl.startsWith('/api/')) {
+      if ((req.method !== 'GET' && req.method !== 'HEAD') || req.originalUrl.startsWith('/api/')) {
         return next();
       }
       try {

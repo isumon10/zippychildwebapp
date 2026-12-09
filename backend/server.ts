@@ -65,6 +65,19 @@ const ALLOWED_ORIGINS = new Set(
     .filter((origin): origin is string => Boolean(origin)),
 );
 
+function isAllowedOrigin(origin: string): boolean {
+  const normalizedOrigin = origin.replace(/\/+$/, '');
+  if (ALLOWED_ORIGINS.has(normalizedOrigin)) return true;
+  try {
+    const parsed = new URL(normalizedOrigin);
+    return parsed.protocol === 'https:' &&
+      parsed.port === '' &&
+      parsed.hostname.endsWith('.app.github.dev');
+  } catch {
+    return false;
+  }
+}
+
 interface AuthenticatedRequest extends express.Request {
   adminUser?: PublicAdminUser;
 }
@@ -135,7 +148,7 @@ function verifyMutationOrigin(req: express.Request, res: express.Response, next:
   if (origin && host) {
     try {
       const parsed = new URL(origin);
-      if (parsed.host === host || ALLOWED_ORIGINS.has(parsed.origin.replace(/\/+$/, ''))) {
+      if (parsed.host === host || isAllowedOrigin(parsed.origin)) {
         next();
         return;
       }
@@ -356,8 +369,7 @@ async function startServer() {
       next();
       return;
     }
-    const normalizedOrigin = origin.replace(/\/+$/, '');
-    if (!ALLOWED_ORIGINS.has(normalizedOrigin)) {
+    if (!isAllowedOrigin(origin)) {
       res.status(403).json({ code: 'CORS_ORIGIN_BLOCKED', message: 'Origin is not allowed.' });
       return;
     }
@@ -746,11 +758,14 @@ async function startServer() {
         listContent('articles'),
         getSiteConfig(),
       ]);
-      const reviewQueue = [
-        ...books.map((record) => ({ ...record, kind: 'book' })),
-        ...series.map((record) => ({ ...record, kind: 'series' })),
-        ...articles.map((record) => ({ ...record, kind: 'article' })),
-      ].filter((record) => record.status === 'pending_review' || record.status === 'delete_requested');
+      const reviewQueue: Record<string, unknown>[] = [
+        ...books.map<Record<string, unknown>>((record) => ({ ...record, kind: 'book' })),
+        ...series.map<Record<string, unknown>>((record) => ({ ...record, kind: 'series' })),
+        ...articles.map<Record<string, unknown>>((record) => ({ ...record, kind: 'article' })),
+      ].filter(
+        (record: Record<string, unknown>) =>
+          record.status === 'pending_review' || record.status === 'delete_requested',
+      );
       res.json({
         books,
         series,

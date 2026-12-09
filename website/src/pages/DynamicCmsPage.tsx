@@ -36,10 +36,8 @@ export function DynamicCmsPage({ slug }: { slug: string }) {
     })
       .then(async (res) => {
         if (!res.ok) return null;
-        const payload = (await res.json()) as
-          | DynamicCmsPageData
-          | { page?: DynamicCmsPageData };
-        return 'page' in payload ? payload.page || null : payload;
+        const payload = (await res.json()) as { page?: DynamicCmsPageData };
+        return payload.page ?? null;
       })
       .then((page) => {
         if (!controller.signal.aborted) setPageData(page);

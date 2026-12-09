@@ -61,6 +61,7 @@ export function AdminPage() {
   const {
     draftConfig,
     hasUnpublishedChanges,
+    cmsSyncError,
     saveDraftChanges,
     publishSiteConfig,
     discardDraftChanges,
@@ -111,6 +112,18 @@ export function AdminPage() {
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 2600);
+  };
+
+  const handleSaveDraft = async () => {
+    if (await saveDraftChanges()) {
+      showToast(lang === 'bn' ? 'ড্রাফট সংরক্ষিত হয়েছে' : 'Draft saved');
+    }
+  };
+
+  const handlePublish = async () => {
+    if (await publishSiteConfig()) {
+      showToast(lang === 'bn' ? 'সাইট কনফিগ পাবলিশ হয়েছে!' : 'Site config published!');
+    }
   };
 
   const navGroups: Array<{ title: string; items: SidebarItem[] }> = useMemo(
@@ -193,8 +206,9 @@ export function AdminPage() {
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
-      importWorkspaceBundle(parsed);
-      showToast(lang === 'bn' ? 'ব্যাকআপ ইমপোর্ট সফল' : 'Workspace backup imported');
+      if (await importWorkspaceBundle(parsed)) {
+        showToast(lang === 'bn' ? 'ব্যাকআপ ইমপোর্ট সফল' : 'Workspace backup imported');
+      }
     } catch {
       showToast(lang === 'bn' ? 'অবৈধ JSON ফাইল' : 'Invalid backup JSON file');
     }
@@ -397,10 +411,7 @@ export function AdminPage() {
                 {hasUnpublishedChanges && (
                   <button
                     type="button"
-                    onClick={() => {
-                      discardDraftChanges();
-                      showToast(lang === 'bn' ? 'ড্রাফট বাতিল করা হয়েছে' : 'Draft discarded');
-                    }}
+                    onClick={() => void discardDraftChanges()}
                     className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--zippy-border)] text-[var(--zippy-text-muted)] whitespace-nowrap"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
@@ -410,10 +421,7 @@ export function AdminPage() {
 
                 <button
                   type="button"
-                  onClick={() => {
-                    saveDraftChanges();
-                    showToast(lang === 'bn' ? 'ড্রাফট সংরক্ষিত হয়েছে' : 'Draft saved');
-                  }}
+                  onClick={() => void handleSaveDraft()}
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--zippy-border)] whitespace-nowrap"
                 >
                   <Save className="w-3.5 h-3.5" />
@@ -425,10 +433,7 @@ export function AdminPage() {
             {perms.canPublishSite && (
               <button
                 type="button"
-                onClick={() => {
-                  publishSiteConfig();
-                  showToast(lang === 'bn' ? 'সাইট কনফিগ পাবলিশ হয়েছে!' : 'Site config published!');
-                }}
+                onClick={() => void handlePublish()}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#FF5D1E] text-white hover:bg-[#E64D10] transition-colors whitespace-nowrap"
               >
                 <Send className="w-3.5 h-3.5" />
@@ -449,6 +454,12 @@ export function AdminPage() {
             </button>
           </div>
         </header>
+
+        {cmsSyncError && (
+          <div role="alert" className="mx-4 mt-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+            {cmsSyncError}
+          </div>
+        )}
 
         {/* Status Toast */}
         {toast && (

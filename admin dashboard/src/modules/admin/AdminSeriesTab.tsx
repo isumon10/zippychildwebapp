@@ -4,11 +4,13 @@ import { useContent } from '../../context/ContentContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Series } from '../../types/book';
 import { createEmptySeriesDraft, validateSeriesInput, slugify } from './bookEditorSchema';
-import { readFileAsDataUrl } from '../../utils/fileUpload';
 import { getRolePermissions } from './rbac';
+import { useAuth } from '../../context/AuthContext';
+import { uploadAdminMediaFile } from './cmsApi';
 
 export function AdminSeriesTab() {
   const { series, books, currentRole, upsertSeries, toggleSeriesPublish, deleteSeries } = useContent();
+  const { token } = useAuth();
   const { lang } = useLanguage();
   const perms = getRolePermissions(currentRole);
 
@@ -42,15 +44,15 @@ export function AdminSeriesTab() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const res = await readFileAsDataUrl(file, 'image');
-      setForm((p) => ({ ...p, coverUrl: res.dataUrl }));
+      const { url } = await uploadAdminMediaFile(token, file);
+      setForm((p) => ({ ...p, coverUrl: url }));
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed');
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const err = validateSeriesInput(form);
     if (err) {
@@ -58,7 +60,11 @@ export function AdminSeriesTab() {
       return;
     }
     const finalSlug = form.slug.trim() || slugify(form.title.en || form.title.bn || `series-${Date.now()}`);
-    upsertSeries({ ...form, slug: finalSlug }, editingId || undefined);
+    const saved = await upsertSeries({ ...form, slug: finalSlug }, editingId || undefined);
+    if (!saved) {
+      setError('Unable to save the series. Check the server connection and try again.');
+      return;
+    }
     setIsFormOpen(false);
     setEditingId(null);
   };

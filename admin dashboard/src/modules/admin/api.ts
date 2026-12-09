@@ -5,9 +5,6 @@ import { AdminTeamMember } from './rbac';
 export const STORAGE_KEYS = {
   PUBLISHED_CONFIG: 'zippy_cms_published_config_v1',
   DRAFT_CONFIG: 'zippy_cms_draft_config_v1',
-  BOOKS: 'zippy_cms_books_v1',
-  SERIES: 'zippy_cms_series_v1',
-  ARTICLES: 'zippy_cms_articles_v1',
   USERS: 'zippy_cms_users_v1',
   REVIEW_QUEUE: 'zippy_cms_review_queue_v1',
   TEAM: 'zippy_cms_team_v1',
@@ -110,33 +107,6 @@ export function loadDraftSiteConfig(): SiteConfig {
 
 export function saveDraftSiteConfig(config: SiteConfig): void {
   safeWriteJson(STORAGE_KEYS.DRAFT_CONFIG, config);
-}
-
-export function loadBooks(): Book[] {
-  const items = safeReadJson<Book[]>(STORAGE_KEYS.BOOKS, []);
-  return Array.isArray(items) ? items : [];
-}
-
-export function saveBooks(books: Book[]): void {
-  safeWriteJson(STORAGE_KEYS.BOOKS, books);
-}
-
-export function loadSeries(): Series[] {
-  const items = safeReadJson<Series[]>(STORAGE_KEYS.SERIES, []);
-  return Array.isArray(items) ? items : [];
-}
-
-export function saveSeries(series: Series[]): void {
-  safeWriteJson(STORAGE_KEYS.SERIES, series);
-}
-
-export function loadArticles(): Article[] {
-  const items = safeReadJson<Article[]>(STORAGE_KEYS.ARTICLES, []);
-  return Array.isArray(items) ? items : [];
-}
-
-export function saveArticles(articles: Article[]): void {
-  safeWriteJson(STORAGE_KEYS.ARTICLES, articles);
 }
 
 export function loadUsers(): UserRecord[] {

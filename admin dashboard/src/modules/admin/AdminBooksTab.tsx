@@ -4,11 +4,13 @@ import { useContent } from '../../context/ContentContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Book } from '../../types/book';
 import { createEmptyBookDraft, validateBookInput, slugify } from './bookEditorSchema';
-import { readFileAsDataUrl } from '../../utils/fileUpload';
 import { getRolePermissions } from './rbac';
+import { useAuth } from '../../context/AuthContext';
+import { uploadAdminMediaFile } from './cmsApi';
 
 export function AdminBooksTab() {
   const { books, series, currentRole, upsertBook, toggleBookPublish, deleteBook } = useContent();
+  const { token } = useAuth();
   const { lang } = useLanguage();
   const perms = getRolePermissions(currentRole);
 
@@ -52,8 +54,8 @@ export function AdminBooksTab() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const res = await readFileAsDataUrl(file, 'image');
-      setForm((prev) => ({ ...prev, coverUrl: res.dataUrl }));
+      const { url } = await uploadAdminMediaFile(token, file);
+      setForm((prev) => ({ ...prev, coverUrl: url }));
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Cover upload failed');
@@ -64,15 +66,15 @@ export function AdminBooksTab() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const res = await readFileAsDataUrl(file, 'pdf');
-      setForm((prev) => ({ ...prev, pdfUrl: res.dataUrl }));
+      const { url } = await uploadAdminMediaFile(token, file);
+      setForm((prev) => ({ ...prev, pdfUrl: url }));
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'PDF upload failed');
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const validationError = validateBookInput(form);
     if (validationError) {
@@ -80,7 +82,11 @@ export function AdminBooksTab() {
       return;
     }
     const finalSlug = form.slug.trim() || slugify(form.title.en || form.title.bn || `book-${Date.now()}`);
-    upsertBook({ ...form, slug: finalSlug }, editingId || undefined);
+    const saved = await upsertBook({ ...form, slug: finalSlug }, editingId || undefined);
+    if (!saved) {
+      setError('Unable to save the book. Check the server connection and try again.');
+      return;
+    }
     setIsFormOpen(false);
     setEditingId(null);
   };

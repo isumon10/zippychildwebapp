@@ -6,12 +6,6 @@ import {
   savePublishedSiteConfig,
   loadDraftSiteConfig,
   saveDraftSiteConfig,
-  loadBooks,
-  saveBooks,
-  loadSeries,
-  saveSeries,
-  loadArticles,
-  saveArticles,
   loadUsers,
   saveUsers,
   loadReviewQueue,
@@ -23,9 +17,13 @@ import {
   STORAGE_KEYS,
 } from '../modules/admin/api';
 import {
+  deleteAdminContent,
+  fetchAdminContent,
   fetchAdminCmsSiteConfig,
   fetchPublishedCms,
+  saveAdminContent,
   saveCmsSiteConfig,
+  AdminContentCollection,
 } from '../modules/admin/cmsApi';
 import { AdminTeamMember, AdminRole } from '../modules/admin/rbac';
 import {
@@ -49,9 +47,9 @@ interface ContentContextValue {
   cmsSyncError: string | null;
   clearCmsSyncError: () => void;
   updateDraftConfig: (updater: (prev: SiteConfig) => SiteConfig) => void;
-  saveDraftChanges: () => void;
-  publishSiteConfig: () => void;
-  discardDraftChanges: () => void;
+  saveDraftChanges: () => Promise<boolean>;
+  publishSiteConfig: () => Promise<boolean>;
+  discardDraftChanges: () => Promise<boolean>;
   resetSiteConfigToDefault: () => void;
 
   // Content & User collections (zero demo data; pure real state)
@@ -63,19 +61,19 @@ interface ContentContextValue {
   teamMembers: AdminTeamMember[];
 
   // Book CRUD
-  upsertBook: (book: Omit<Book, 'id' | 'createdAt' | 'updatedAt' | 'readCount'>, existingId?: string) => void;
-  toggleBookPublish: (id: string) => void;
-  deleteBook: (id: string) => void;
+  upsertBook: (book: Omit<Book, 'id' | 'createdAt' | 'updatedAt' | 'readCount'>, existingId?: string) => Promise<boolean>;
+  toggleBookPublish: (id: string) => Promise<void>;
+  deleteBook: (id: string) => Promise<void>;
 
   // Series CRUD
-  upsertSeries: (item: Omit<Series, 'id' | 'createdAt' | 'updatedAt'>, existingId?: string) => void;
-  toggleSeriesPublish: (id: string) => void;
-  deleteSeries: (id: string) => void;
+  upsertSeries: (item: Omit<Series, 'id' | 'createdAt' | 'updatedAt'>, existingId?: string) => Promise<boolean>;
+  toggleSeriesPublish: (id: string) => Promise<void>;
+  deleteSeries: (id: string) => Promise<void>;
 
   // Article CRUD
-  upsertArticle: (item: Omit<Article, 'id' | 'createdAt' | 'updatedAt'>, existingId?: string) => void;
-  toggleArticlePublish: (id: string) => void;
-  deleteArticle: (id: string) => void;
+  upsertArticle: (item: Omit<Article, 'id' | 'createdAt' | 'updatedAt'>, existingId?: string) => Promise<boolean>;
+  toggleArticlePublish: (id: string) => Promise<void>;
+  deleteArticle: (id: string) => Promise<void>;
 
   // Users CRUD
   addUser: (user: Omit<UserRecord, 'id' | 'joinedAt' | 'lastActiveAt'>) => void;
@@ -101,10 +99,16 @@ interface ContentContextValue {
 
   // Backup / Restore
   exportWorkspaceBundle: () => FullAdminExportBundle;
-  importWorkspaceBundle: (bundle: Partial<FullAdminExportBundle>) => void;
+  importWorkspaceBundle: (bundle: Partial<FullAdminExportBundle>) => Promise<boolean>;
 }
 
 const ContentContext = createContext<ContentContextValue | null>(null);
+
+function replaceById<T extends { id: string }>(items: T[], saved: T): T[] {
+  const index = items.findIndex((item) => item.id === saved.id);
+  if (index < 0) return [saved, ...items];
+  return items.map((item) => (item.id === saved.id ? saved : item));
+}
 
 export function ContentProvider({ children }: { children: React.ReactNode }) {
   const { lang, isDarkMode } = useLanguage();
@@ -115,9 +119,9 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   const [cmsSyncing, setCmsSyncing] = useState(false);
   const [cmsSyncError, setCmsSyncError] = useState<string | null>(null);
 
-  const [books, setBooks] = useState<Book[]>(() => loadBooks());
-  const [series, setSeries] = useState<Series[]>(() => loadSeries());
-  const [articles, setArticles] = useState<Article[]>(() => loadArticles());
+  const [books, setBooks] = useState<Book[]>([]);
+  const [series, setSeries] = useState<Series[]>([]);
+  const [articles, setArticles] = useState<Article[]>([]);
   const [users, setUsers] = useState<UserRecord[]>(() => loadUsers());
   const [reviewQueue, setReviewQueue] = useState<ReviewItem[]>(() => loadReviewQueue());
   const [teamMembers, setTeamMembers] = useState<AdminTeamMember[]>(() => loadTeamMembers());
@@ -169,6 +173,20 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!authUser) return;
     let active = true;
+    fetchAdminContent(token)
+      .then((bundle) => {
+        if (!active) return;
+        if (Array.isArray(bundle.books)) setBooks(bundle.books);
+        if (Array.isArray(bundle.series)) setSeries(bundle.series);
+        if (Array.isArray(bundle.articles)) setArticles(bundle.articles);
+      })
+      .catch((err) => {
+        if (active) {
+          setCmsSyncError(
+            err instanceof Error ? err.message : 'Unable to load content from the server.',
+          );
+        }
+      });
     fetchAdminCmsSiteConfig(token)
       .then((bundle) => {
         if (!active) return;
@@ -262,8 +280,14 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const persistToBackend = async (action: 'save_draft' | 'publish', configToSend: SiteConfig) => {
-    if (!authUser) return;
+  const persistToBackend = async (
+    action: 'save_draft' | 'publish',
+    configToSend: SiteConfig,
+  ): Promise<boolean> => {
+    if (!authUser) {
+      setCmsSyncError('Sign in before saving site configuration.');
+      return false;
+    }
     setCmsSyncing(true);
     setCmsSyncError(null);
     try {
@@ -278,16 +302,18 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         setDraftConfig(mergedDraft);
         saveDraftSiteConfig(mergedDraft);
       }
+      return true;
     } catch (err) {
       setCmsSyncError(
         err instanceof Error ? err.message : 'Unable to sync site configuration to server.',
       );
+      return false;
     } finally {
       setCmsSyncing(false);
     }
   };
 
-  const saveDraftChanges = () => {
+  const saveDraftChanges = async (): Promise<boolean> => {
     const stamped: SiteConfig = {
       ...draftConfig,
       status: 'draft',
@@ -296,28 +322,28 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     setDraftConfig(stamped);
     saveDraftSiteConfig(stamped);
     broadcastCmsUpdate(stamped, publishedConfig);
-    void persistToBackend('save_draft', stamped);
+    return persistToBackend('save_draft', stamped);
   };
 
-  const publishSiteConfig = () => {
+  const publishSiteConfig = async (): Promise<boolean> => {
     const published: SiteConfig = {
       ...draftConfig,
       status: 'published',
       updatedAt: new Date().toISOString(),
     };
-    setPublishedConfig(published);
-    setDraftConfig(published);
-    savePublishedSiteConfig(published);
-    saveDraftSiteConfig(published);
-    broadcastCmsUpdate(published, published);
-    void persistToBackend('publish', published);
+    const pendingDraft = { ...published, status: 'draft' as const };
+    setDraftConfig(pendingDraft);
+    saveDraftSiteConfig(pendingDraft);
+    broadcastCmsUpdate(pendingDraft, publishedConfig);
+    return persistToBackend('publish', published);
   };
 
-  const discardDraftChanges = () => {
+  const discardDraftChanges = (): Promise<boolean> => {
     const reverted = structuredClone(publishedConfig);
     setDraftConfig(reverted);
     saveDraftSiteConfig(reverted);
     broadcastCmsUpdate(reverted, publishedConfig);
+    return persistToBackend('save_draft', reverted);
   };
 
   const resetSiteConfigToDefault = () => {
@@ -328,169 +354,171 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     broadcastCmsUpdate(fresh, publishedConfig);
   };
 
-  // Books CRUD
-  const upsertBook = (
+  const persistContentRecord = async <T extends Book | Series | Article>(
+    collection: AdminContentCollection,
+    record: T,
+    updateState: (saved: T) => void,
+    create = false,
+  ): Promise<boolean> => {
+    if (!authUser) {
+      setCmsSyncError('Sign in before saving content.');
+      return false;
+    }
+    setCmsSyncing(true);
+    setCmsSyncError(null);
+    try {
+      const saved = await saveAdminContent(token, collection, record, create);
+      updateState(saved);
+      return true;
+    } catch (err) {
+      setCmsSyncError(err instanceof Error ? err.message : 'Unable to save content to the server.');
+      return false;
+    } finally {
+      setCmsSyncing(false);
+    }
+  };
+
+  const removeContentRecord = async (
+    collection: AdminContentCollection,
+    id: string,
+  ): Promise<void> => {
+    if (!authUser) {
+      setCmsSyncError('Sign in before deleting content.');
+      return;
+    }
+    setCmsSyncing(true);
+    setCmsSyncError(null);
+    try {
+      await deleteAdminContent(token, collection, id);
+      if (collection === 'books') setBooks((current) => current.filter((item) => item.id !== id));
+      else if (collection === 'series') setSeries((current) => current.filter((item) => item.id !== id));
+      else setArticles((current) => current.filter((item) => item.id !== id));
+    } catch (err) {
+      setCmsSyncError(err instanceof Error ? err.message : 'Unable to delete content from the server.');
+    } finally {
+      setCmsSyncing(false);
+    }
+  };
+
+  const upsertBook = async (
     input: Omit<Book, 'id' | 'createdAt' | 'updatedAt' | 'readCount'>,
     existingId?: string,
-  ) => {
+  ): Promise<boolean> => {
     const now = new Date().toISOString();
-    setBooks((prev) => {
-      let next: Book[];
-      if (existingId) {
-        next = prev.map((b) =>
-          b.id === existingId ? { ...b, ...input, updatedAt: now } : b,
-        );
-      } else {
-        const created: Book = {
-          ...input,
-          id: `book_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          readCount: 0,
-          createdAt: now,
-          updatedAt: now,
-        };
-        next = [created, ...prev];
-      }
-      saveBooks(next);
-      return next;
-    });
+    const existing = books.find((book) => book.id === existingId);
+    const record: Book = {
+      ...input,
+      id: existingId || `book_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      readCount: existing?.readCount ?? 0,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    };
+    return persistContentRecord(
+      'books',
+      record,
+      (saved) => setBooks((current) => replaceById(current, saved)),
+      !existingId,
+    );
   };
 
-  const toggleBookPublish = (id: string) => {
-    const now = new Date().toISOString();
-    setBooks((prev) => {
-      const next = prev.map((b) =>
-        b.id === id
-          ? {
-              ...b,
-              status: (b.status === 'published' ? 'draft' : 'published') as 'draft' | 'published',
-              updatedAt: now,
-            }
-          : b,
+  const toggleBookPublish = async (id: string): Promise<void> => {
+    const book = books.find((item) => item.id === id);
+    if (book) {
+      await persistContentRecord(
+        'books',
+        {
+          ...book,
+          status: book.status === 'published' ? 'draft' : 'published',
+          updatedAt: new Date().toISOString(),
+        },
+        (saved) => setBooks((current) => replaceById(current, saved)),
       );
-      saveBooks(next);
-      return next;
-    });
+    }
   };
 
-  const deleteBook = (id: string) => {
-    setBooks((prev) => {
-      const next = prev.filter((b) => b.id !== id);
-      saveBooks(next);
-      return next;
-    });
-  };
+  const deleteBook = (id: string): Promise<void> => removeContentRecord('books', id);
 
-  // Series CRUD
-  const upsertSeries = (
+  const upsertSeries = async (
     input: Omit<Series, 'id' | 'createdAt' | 'updatedAt'>,
     existingId?: string,
-  ) => {
+  ): Promise<boolean> => {
     const now = new Date().toISOString();
-    setSeries((prev) => {
-      let next: Series[];
-      if (existingId) {
-        next = prev.map((s) =>
-          s.id === existingId ? { ...s, ...input, updatedAt: now } : s,
-        );
-      } else {
-        const created: Series = {
-          ...input,
-          id: `series_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          createdAt: now,
-          updatedAt: now,
-        };
-        next = [created, ...prev];
-      }
-      saveSeries(next);
-      return next;
-    });
+    const existing = series.find((item) => item.id === existingId);
+    const record: Series = {
+      ...input,
+      id: existingId || `series_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    };
+    return persistContentRecord(
+      'series',
+      record,
+      (saved) => setSeries((current) => replaceById(current, saved)),
+      !existingId,
+    );
   };
 
-  const toggleSeriesPublish = (id: string) => {
-    const now = new Date().toISOString();
-    setSeries((prev) => {
-      const next = prev.map((s) =>
-        s.id === id
-          ? {
-              ...s,
-              status: (s.status === 'published' ? 'draft' : 'published') as 'draft' | 'published',
-              updatedAt: now,
-            }
-          : s,
+  const toggleSeriesPublish = async (id: string): Promise<void> => {
+    const item = series.find((entry) => entry.id === id);
+    if (item) {
+      await persistContentRecord(
+        'series',
+        {
+          ...item,
+          status: item.status === 'published' ? 'draft' : 'published',
+          updatedAt: new Date().toISOString(),
+        },
+        (saved) => setSeries((current) => replaceById(current, saved)),
       );
-      saveSeries(next);
-      return next;
-    });
+    }
   };
 
-  const deleteSeries = (id: string) => {
-    setSeries((prev) => {
-      const next = prev.filter((s) => s.id !== id);
-      saveSeries(next);
-      return next;
-    });
-  };
+  const deleteSeries = (id: string): Promise<void> => removeContentRecord('series', id);
 
-  // Articles CRUD
-  const upsertArticle = (
+  const upsertArticle = async (
     input: Omit<Article, 'id' | 'createdAt' | 'updatedAt'>,
     existingId?: string,
-  ) => {
+  ): Promise<boolean> => {
     const now = new Date().toISOString();
-    setArticles((prev) => {
-      let next: Article[];
-      if (existingId) {
-        next = prev.map((a) =>
-          a.id === existingId
-            ? {
-                ...a,
-                ...input,
-                publishedAt:
-                  input.status === 'published' && !a.publishedAt ? now : a.publishedAt,
-                updatedAt: now,
-              }
-            : a,
-        );
-      } else {
-        const created: Article = {
-          ...input,
-          id: `art_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          publishedAt: input.status === 'published' ? now : undefined,
-          createdAt: now,
-          updatedAt: now,
-        };
-        next = [created, ...prev];
-      }
-      saveArticles(next);
-      return next;
-    });
+    const existing = articles.find((item) => item.id === existingId);
+    const record: Article = {
+      ...input,
+      id: existingId || `art_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      publishedAt:
+        input.status === 'published' && !existing?.publishedAt
+          ? now
+          : existing?.publishedAt,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    };
+    return persistContentRecord(
+      'articles',
+      record,
+      (saved) => setArticles((current) => replaceById(current, saved)),
+      !existingId,
+    );
   };
 
-  const toggleArticlePublish = (id: string) => {
-    const now = new Date().toISOString();
-    setArticles((prev) => {
-      const next = prev.map((a) =>
-        a.id === id
-          ? {
-              ...a,
-              status: (a.status === 'published' ? 'draft' : 'published') as 'draft' | 'published',
-              publishedAt: a.status === 'draft' && !a.publishedAt ? now : a.publishedAt,
-              updatedAt: now,
-            }
-          : a,
+  const toggleArticlePublish = async (id: string): Promise<void> => {
+    const article = articles.find((item) => item.id === id);
+    if (article) {
+      const status = article.status === 'published' ? 'draft' : 'published';
+      await persistContentRecord(
+        'articles',
+        {
+          ...article,
+          status,
+          publishedAt: status === 'published' && !article.publishedAt
+            ? new Date().toISOString()
+            : article.publishedAt,
+          updatedAt: new Date().toISOString(),
+        },
+        (saved) => setArticles((current) => replaceById(current, saved)),
       );
-      saveArticles(next);
-      return next;
-    });
+    }
   };
 
-  const deleteArticle = (id: string) => {
-    setArticles((prev) => {
-      const next = prev.filter((a) => a.id !== id);
-      saveArticles(next);
-      return next;
-    });
-  };
+  const deleteArticle = (id: string): Promise<void> => removeContentRecord('articles', id);
 
   // Users CRUD
   const addUser = (input: Omit<UserRecord, 'id' | 'joinedAt' | 'lastActiveAt'>) => {
@@ -620,28 +648,42 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     teamMembers,
   });
 
-  const importWorkspaceBundle = (bundle: Partial<FullAdminExportBundle>) => {
-    if (bundle.publishedConfig) {
-      const mergedPub = mergeSiteConfig(bundle.publishedConfig);
-      setPublishedConfig(mergedPub);
-      savePublishedSiteConfig(mergedPub);
+  const importWorkspaceBundle = async (
+    bundle: Partial<FullAdminExportBundle>,
+  ): Promise<boolean> => {
+    if (!authUser) {
+      setCmsSyncError('Sign in before importing content.');
+      return false;
     }
-    if (bundle.draftConfig) {
-      const mergedDraft = mergeSiteConfig(bundle.draftConfig);
-      setDraftConfig(mergedDraft);
-      saveDraftSiteConfig(mergedDraft);
-    }
-    if (Array.isArray(bundle.books)) {
-      setBooks(bundle.books);
-      saveBooks(bundle.books);
-    }
-    if (Array.isArray(bundle.series)) {
-      setSeries(bundle.series);
-      saveSeries(bundle.series);
-    }
-    if (Array.isArray(bundle.articles)) {
-      setArticles(bundle.articles);
-      saveArticles(bundle.articles);
+    try {
+      if (bundle.publishedConfig) {
+        const saved = await persistToBackend('publish', mergeSiteConfig(bundle.publishedConfig));
+        if (!saved) return false;
+      }
+      if (bundle.draftConfig) {
+        const saved = await persistToBackend('save_draft', mergeSiteConfig(bundle.draftConfig));
+        if (!saved) return false;
+      }
+      const current = await fetchAdminContent(token);
+      for (const [collection, records] of [
+        ['books', bundle.books],
+        ['series', bundle.series],
+        ['articles', bundle.articles],
+      ] as const) {
+        if (!Array.isArray(records)) continue;
+        const existingIds = new Set(current[collection].map((record) => record.id));
+        for (const record of records) {
+          await saveAdminContent(token, collection, record, !existingIds.has(record.id));
+          existingIds.add(record.id);
+        }
+      }
+      const savedContent = await fetchAdminContent(token);
+      setBooks(savedContent.books);
+      setSeries(savedContent.series);
+      setArticles(savedContent.articles);
+    } catch (err) {
+      setCmsSyncError(err instanceof Error ? err.message : 'Unable to import content to the server.');
+      return false;
     }
     if (Array.isArray(bundle.users)) {
       setUsers(bundle.users);
@@ -655,6 +697,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       setTeamMembers(bundle.teamMembers);
       saveTeamMembers(bundle.teamMembers);
     }
+    return true;
   };
 
   return (

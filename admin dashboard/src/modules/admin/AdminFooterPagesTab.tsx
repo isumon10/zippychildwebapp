@@ -18,10 +18,12 @@ import {
   SiteNavLink,
 } from '../../types/siteConfig';
 import { createEmptyCmsPage, slugify } from './bookEditorSchema';
-import { readFileAsDataUrl } from '../../utils/fileUpload';
+import { useAuth } from '../../context/AuthContext';
+import { uploadAdminMediaFile } from './cmsApi';
 
 export function AdminFooterPagesTab() {
   const { draftConfig, updateDraftConfig, saveDraftChanges, publishSiteConfig } = useContent();
+  const { token } = useAuth();
   const { lang } = useLanguage();
 
   const pageSlugs = Object.keys(draftConfig.dynamicPages);
@@ -37,10 +39,10 @@ export function AdminFooterPagesTab() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const res = await readFileAsDataUrl(file, 'image');
+      const { url } = await uploadAdminMediaFile(token, file);
       updateDraftConfig((p) => ({
         ...p,
-        branding: { ...p.branding, footerLogoUrl: res.dataUrl },
+        branding: { ...p.branding, footerLogoUrl: url },
       }));
       setUploadError(null);
     } catch (err) {

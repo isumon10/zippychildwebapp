@@ -1,12 +1,41 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { ArticleCategory, BlogPost, Book, Series } from '../types/book';
+import {
+  ArticleCategory,
+  BlogPost,
+  Book,
+  LocalizedText,
+  Series,
+  StoryPage,
+} from '../types/book';
 import { DEFAULT_SITE_CONFIG, SiteConfig } from '../types/siteConfig';
 import { apiUrl } from '../utils/api';
 import { applySiteThemeToDocument } from '../utils/siteTheme';
 
 export const CMS_SYNC_CHANNEL = 'zippy_cms_sync';
 export const CMS_UPDATED_EVENT = 'zippy-cms-updated';
-const STORAGE_SITE_CONFIG_KEY = 'zippy_cms_site_config_v1';
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function asText(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function localizedText(value: unknown, fallback = ''): LocalizedText {
+  if (typeof value === 'string') return { en: value, bn: value };
+  const record = asRecord(value);
+  return {
+    en: asText(record.en, fallback),
+    bn: asText(record.bn, fallback),
+  };
+}
 
 declare global {
   interface Window {
@@ -16,51 +45,176 @@ declare global {
   }
 }
 
+function normalizeDynamicPages(value: unknown): SiteConfig['dynamicPages'] {
+  const pages = asRecord(value);
+  return Object.fromEntries(
+    Object.entries(pages).flatMap(([slug, page]) => {
+      const record = asRecord(page);
+      if (!record.title) return [];
+      const sections = Array.isArray(record.sections)
+        ? record.sections.map((section, index) => {
+            const item = asRecord(section);
+            const type = ['paragraph', 'bullet_list', 'faq_qa', 'callout', 'heading']
+              .includes(asText(item.type))
+              ? item.type as 'paragraph' | 'bullet_list' | 'faq_qa' | 'callout' | 'heading'
+              : 'paragraph';
+            return {
+              id: asText(item.id, `${slug}-section-${index}`),
+              type,
+              ...(item.heading ? { heading: localizedText(item.heading) } : {}),
+              ...(item.body ? { body: localizedText(item.body) } : {}),
+              ...(Array.isArray(item.items)
+                ? { items: item.items.map((entry) => localizedText(entry)) }
+                : {}),
+            };
+          })
+        : [];
+      return [[slug, {
+        slug: asText(record.slug, slug),
+        title: localizedText(record.title),
+        ...(record.subtitle ? { subtitle: localizedText(record.subtitle) } : {}),
+        ...(record.fullContent ? { fullContent: localizedText(record.fullContent) } : {}),
+        ...(typeof record.lastUpdated === 'string' ? { lastUpdated: record.lastUpdated } : {}),
+        ...(typeof record.isCustom === 'boolean' || typeof record.isSystemLegal === 'boolean'
+          ? { isCustom: record.isCustom === true || record.isSystemLegal === false }
+          : {}),
+        sections,
+      }]];
+    }),
+  );
+}
+
 function normalizeSiteConfig(cfg: SiteConfig): SiteConfig {
+  const source = asRecord(cfg);
+  const branding = asRecord(source.branding);
+  const navigation = asRecord(source.navigation);
+  const theme = asRecord(source.theme);
+  const social = asRecord(source.social);
+  const lightTheme = asRecord(theme.light);
+  const darkTheme = asRecord(theme.dark);
+  const typography = asRecord(theme.typography);
+  const pageSections = asRecord(source.pageSections);
+  const copy = asRecord(source.copy);
+  const hasWebsitePageSections = [
+    'landing',
+    'catalog',
+    'series',
+    'bookDetail',
+    'blog',
+    'shelfProfile',
+    'staticPages',
+  ].every((key) => isRecord(pageSections[key]));
+  const hasWebsiteCopy =
+    isRecord(copy.hero) && isRecord(copy.sections) && isRecord(copy.pages);
+  const youtube = social.youtube;
+  const facebook = social.facebook;
+
   return {
+    ...DEFAULT_SITE_CONFIG,
     ...cfg,
     branding: {
       ...DEFAULT_SITE_CONFIG.branding,
-      ...cfg.branding,
-      browserTitle:
-        cfg.branding?.browserTitle !== undefined
-          ? cfg.branding.browserTitle
-          : DEFAULT_SITE_CONFIG.branding.browserTitle,
-      faviconUrl:
-        cfg.branding?.faviconUrl !== undefined
-          ? cfg.branding.faviconUrl
-          : DEFAULT_SITE_CONFIG.branding.faviconUrl,
+      ...branding,
+      siteName: localizedText(branding.siteName, DEFAULT_SITE_CONFIG.branding.siteName.en),
+      browserTitle: localizedText(
+        branding.browserTitle,
+        DEFAULT_SITE_CONFIG.branding.browserTitle?.en,
+      ),
+      faviconUrl: asText(branding.faviconUrl, DEFAULT_SITE_CONFIG.branding.faviconUrl),
+      authAltText: localizedText(
+        branding.authAltText,
+        DEFAULT_SITE_CONFIG.branding.authAltText.en,
+      ),
     },
+    navigation: {
+      ...DEFAULT_SITE_CONFIG.navigation,
+      ...navigation,
+      headerLinks: Array.isArray(navigation.headerLinks)
+        ? navigation.headerLinks.flatMap((link) => {
+            const item = asRecord(link);
+            if (typeof item.href !== 'string') return [];
+            return [{
+              id: asText(item.id, item.href),
+              href: item.href,
+              label: localizedText(item.label),
+              ...(typeof item.iconKey === 'string'
+                ? { iconKey: item.iconKey as SiteConfig['navigation']['headerLinks'][number]['iconKey'] }
+                : {}),
+            }];
+          })
+        : DEFAULT_SITE_CONFIG.navigation.headerLinks,
+      footerExploreHeading: localizedText(
+        navigation.footerExploreHeading,
+        DEFAULT_SITE_CONFIG.navigation.footerExploreHeading.en,
+      ),
+      footerExploreLinks: Array.isArray(navigation.footerExploreLinks)
+        ? navigation.footerExploreLinks as SiteConfig['navigation']['footerExploreLinks']
+        : DEFAULT_SITE_CONFIG.navigation.footerExploreLinks,
+      footerInfoHeading: localizedText(
+        navigation.footerInfoHeading,
+        DEFAULT_SITE_CONFIG.navigation.footerInfoHeading.en,
+      ),
+      footerInfoLinks: Array.isArray(navigation.footerInfoLinks)
+        ? navigation.footerInfoLinks as SiteConfig['navigation']['footerInfoLinks']
+        : DEFAULT_SITE_CONFIG.navigation.footerInfoLinks,
+    },
+    social: {
+      ...DEFAULT_SITE_CONFIG.social,
+      ...social,
+      youtube: typeof youtube === 'string'
+        ? { ...DEFAULT_SITE_CONFIG.social.youtube, url: youtube }
+        : { ...DEFAULT_SITE_CONFIG.social.youtube, ...asRecord(youtube) },
+      facebook: typeof facebook === 'string'
+        ? { ...DEFAULT_SITE_CONFIG.social.facebook, url: facebook }
+        : { ...DEFAULT_SITE_CONFIG.social.facebook, ...asRecord(facebook) },
+      extraLinks: Array.isArray(social.extraLinks)
+        ? social.extraLinks as SiteConfig['social']['extraLinks']
+        : DEFAULT_SITE_CONFIG.social.extraLinks,
+    },
+    theme: {
+      ...DEFAULT_SITE_CONFIG.theme,
+      ...theme,
+      light: { ...DEFAULT_SITE_CONFIG.theme.light, ...lightTheme },
+      dark: { ...DEFAULT_SITE_CONFIG.theme.dark, ...darkTheme },
+      typography: { ...DEFAULT_SITE_CONFIG.theme.typography, ...typography },
+    },
+    copy: hasWebsiteCopy
+      ? { ...DEFAULT_SITE_CONFIG.copy, ...copy } as SiteConfig['copy']
+      : DEFAULT_SITE_CONFIG.copy,
+    pageSections: hasWebsitePageSections
+      ? pageSections as unknown as SiteConfig['pageSections']
+      : DEFAULT_SITE_CONFIG.pageSections,
+    dynamicPages: {
+      ...DEFAULT_SITE_CONFIG.dynamicPages,
+      ...normalizeDynamicPages(source.dynamicPages),
+    },
+    heroSlides: Array.isArray(source.heroSlides)
+      ? source.heroSlides.map((slide) => {
+          const item = asRecord(slide);
+          const subtitle = localizedText(item.paragraph ?? item.subtitle);
+          return {
+            id: asText(item.id),
+            visible: typeof item.visible === 'boolean' ? item.visible : true,
+            imageUrl: asText(item.imageUrl),
+            alt: localizedText(item.alt ?? item.title),
+            heading: localizedText(item.heading ?? item.title),
+            paragraph: subtitle,
+            subtitle,
+            primaryCtaText: localizedText(item.primaryCtaText ?? item.ctaLabel),
+            primaryCtaHref: asText(item.primaryCtaHref, asText(item.ctaHref, '/catalog')),
+            secondaryCtaText: localizedText(item.secondaryCtaText),
+            secondaryCtaHref: asText(item.secondaryCtaHref),
+          };
+        })
+      : DEFAULT_SITE_CONFIG.heroSlides,
   };
-}
-
-function persistSiteConfigCache(cfg: SiteConfig) {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(STORAGE_SITE_CONFIG_KEY, JSON.stringify(cfg));
-  } catch {
-    // Ignore storage quota / private-browsing errors
-  }
 }
 
 function getInitialSiteConfig(): SiteConfig {
   if (typeof window === 'undefined') return DEFAULT_SITE_CONFIG;
   const injected = window.__ZIPPY_INITIAL_CMS__?.siteConfig;
   if (injected && typeof injected === 'object' && injected.navigation && injected.theme) {
-    const normalized = normalizeSiteConfig(injected);
-    persistSiteConfigCache(normalized);
-    return normalized;
-  }
-  try {
-    const cached = window.localStorage.getItem(STORAGE_SITE_CONFIG_KEY);
-    if (cached) {
-      const parsed = JSON.parse(cached) as SiteConfig;
-      if (parsed && typeof parsed === 'object' && parsed.navigation && parsed.theme) {
-        return normalizeSiteConfig(parsed);
-      }
-    }
-  } catch {
-    // Ignore malformed cache
+    return normalizeSiteConfig(injected);
   }
   return DEFAULT_SITE_CONFIG;
 }
@@ -83,6 +237,141 @@ interface ContentContextValue {
 }
 
 const ContentContext = createContext<ContentContextValue | undefined>(undefined);
+
+function normalizeStoryPages(value: unknown): StoryPage[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((page, index) => {
+    const record = asRecord(page);
+    return {
+      pageNumber: typeof record.pageNumber === 'number' ? record.pageNumber : index + 1,
+      illustration: asText(record.illustration, asText(record.image)),
+      text: localizedText(record.text),
+      soundCue: localizedText(record.soundCue),
+    };
+  });
+}
+
+function normalizePublishedBook(value: unknown): Book | null {
+  const record = asRecord(value);
+  if (typeof record.id !== 'string' || typeof record.slug !== 'string') return null;
+  const covers = asRecord(record.covers);
+  const coverUrl = asText(record.coverUrl);
+  const pdfUrls = asRecord(record.pdfUrls);
+  const pdfUrl = asText(record.pdfUrl);
+  const audioUrls = asRecord(record.audioUrls);
+  const pdfPageCounts = asRecord(record.pdfPageCounts);
+  const audioDuration = record.audioDuration;
+  const status = ['draft', 'pending_review', 'changes_requested', 'delete_requested', 'published']
+    .includes(asText(record.status))
+    ? record.status as Book['status']
+    : 'draft';
+
+  return {
+    id: record.id,
+    slug: record.slug,
+    title: localizedText(record.title),
+    subtitle: localizedText(record.subtitle),
+    description: localizedText(record.description),
+    author: localizedText(record.author),
+    illustrator: localizedText(record.illustrator),
+    seriesId: asText(record.seriesId),
+    topics: Array.isArray(record.topics)
+      ? record.topics.filter((topic): topic is string => typeof topic === 'string')
+      : [],
+    ageGroup: asText(record.ageGroup),
+    pageCount: typeof record.pageCount === 'number' ? record.pageCount : 0,
+    hasAudio: typeof record.hasAudio === 'boolean'
+      ? record.hasAudio
+      : Boolean(record.audioUrl || audioUrls.en || audioUrls.bn),
+    ...(typeof record.audioUrl === 'string' ? { audioUrl: record.audioUrl } : {}),
+    ...(typeof audioUrls.en === 'string' || typeof audioUrls.bn === 'string'
+      ? { audioUrls: { en: asText(audioUrls.en), bn: asText(audioUrls.bn) } }
+      : {}),
+    ...(audioDuration ? { audioDuration: localizedText(audioDuration) } : {}),
+    ...(typeof pdfUrls.en === 'string' || typeof pdfUrls.bn === 'string' || pdfUrl
+      ? { pdfUrls: { en: asText(pdfUrls.en, pdfUrl), bn: asText(pdfUrls.bn, pdfUrl) } }
+      : {}),
+    ...(typeof pdfPageCounts.en === 'number' || typeof pdfPageCounts.bn === 'number'
+      ? {
+          pdfPageCounts: {
+            en: typeof pdfPageCounts.en === 'number' ? pdfPageCounts.en : undefined,
+            bn: typeof pdfPageCounts.bn === 'number' ? pdfPageCounts.bn : undefined,
+          },
+        }
+      : {}),
+    publishedAt: asText(record.publishedAt, asText(record.updatedAt)),
+    covers: {
+      en: asText(covers.en, coverUrl),
+      bn: asText(covers.bn, coverUrl),
+    },
+    pages: normalizeStoryPages(record.pages),
+    ...(typeof record.isNew === 'boolean' ? { isNew: record.isNew } : {}),
+    ...(typeof record.accessType === 'string' ? { accessType: record.accessType as Book['accessType'] } : {}),
+    ...(typeof record.productFormat === 'string' ? { productFormat: record.productFormat as Book['productFormat'] } : {}),
+    ...(typeof record.isPurchasable === 'boolean' ? { isPurchasable: record.isPurchasable } : {}),
+    ...(typeof record.priceBDT === 'number' ? { priceBDT: record.priceBDT } : {}),
+    ...(typeof record.discountPriceBDT === 'number' || record.discountPriceBDT === null
+      ? { discountPriceBDT: record.discountPriceBDT }
+      : {}),
+    ...(typeof record.sku === 'string' || record.sku === null ? { sku: record.sku } : {}),
+    ...(typeof record.isFree === 'boolean' ? { isFree: record.isFree } : {}),
+  };
+}
+
+function normalizePublishedSeries(value: unknown): Series | null {
+  const record = asRecord(value);
+  if (typeof record.id !== 'string' || typeof record.slug !== 'string') return null;
+  const status = ['draft', 'pending_review', 'changes_requested', 'delete_requested', 'published']
+    .includes(asText(record.status))
+    ? record.status as Series['status']
+    : 'draft';
+  return {
+    id: record.id,
+    slug: record.slug,
+    name: localizedText(record.name ?? record.title),
+    description: localizedText(record.description),
+    ageRange: asText(record.ageRange, asText(record.ageGroup)),
+    accentColor: asText(record.accentColor, '#FF5D1E'),
+    coverPreview: asText(record.coverPreview, asText(record.coverUrl)),
+    ...(Array.isArray(record.bookOrder)
+      ? { bookOrder: record.bookOrder.filter((id): id is string => typeof id === 'string') }
+      : {}),
+    status,
+  };
+}
+
+function normalizePublishedArticle(value: unknown): BlogPost | null {
+  const record = asRecord(value);
+  if (typeof record.id !== 'string' || typeof record.slug !== 'string') return null;
+  const categoryText = localizedText(record.category);
+  const categorySlug = categoryText.en.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const publishedDate = asText(record.publishedAt, asText(record.updatedAt));
+  const readMinutes = typeof record.readMinutes === 'number' ? record.readMinutes : 3;
+  const status = ['draft', 'pending_review', 'changes_requested', 'delete_requested', 'published']
+    .includes(asText(record.status))
+    ? record.status as BlogPost['status']
+    : 'draft';
+  return {
+    id: record.id,
+    slug: record.slug,
+    title: localizedText(record.title),
+    excerpt: localizedText(record.excerpt),
+    content: localizedText(record.content),
+    categoryId: asText(record.categoryId, categorySlug),
+    category: categoryText,
+    publishedDate: localizedText(record.publishedDate, publishedDate),
+    readTime: localizedText(record.readTime, `${readMinutes} min read`),
+    image: asText(record.image, asText(record.coverUrl)),
+    author: localizedText(record.author),
+    ...(typeof record.reviewNote === 'string' || record.reviewNote === null
+      ? { reviewNote: record.reviewNote }
+      : {}),
+    ...(Array.isArray(record.recommendedBookSlugs)
+      ? { recommendedBookSlugs: record.recommendedBookSlugs.filter((slug): slug is string => typeof slug === 'string') }
+      : {}),
+    status,
+  };
+}
 
 export function broadcastCmsUpdate() {
   if (typeof window === 'undefined') return;
@@ -127,16 +416,18 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   const applyPublishedSiteConfig = useCallback((config: SiteConfig) => {
     const normalized = normalizeSiteConfig(config);
     setSiteConfig(normalized);
-    persistSiteConfigCache(normalized);
   }, []);
 
   const refreshPublishedCms = useCallback(async () => {
     const fetchPayload = async (path: string): Promise<unknown | null> => {
       try {
         const res = await fetch(apiUrl(path), { cache: 'no-store' });
-        if (!res.ok) return null;
+        if (!res.ok) {
+          throw new Error(`CMS API ${path} failed with status ${res.status}.`);
+        }
         return await res.json();
-      } catch {
+      } catch (error) {
+        console.error('Unable to load published CMS data.', error);
         return null;
       }
     };
@@ -151,21 +442,50 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
 
       const books = Array.isArray(booksPayload)
         ? booksPayload
-        : (booksPayload as { books?: Book[] } | null)?.books;
+        : (booksPayload as { books?: unknown[] } | null)?.books;
       const series = Array.isArray(seriesPayload)
         ? seriesPayload
-        : (seriesPayload as { series?: Series[] } | null)?.series;
+        : (seriesPayload as { series?: unknown[] } | null)?.series;
       const articles = Array.isArray(articlesPayload)
         ? articlesPayload
-        : (articlesPayload as { articles?: BlogPost[] } | null)?.articles;
-      setPublishedBooks(Array.isArray(books) ? books : []);
-      setPublishedSeries(Array.isArray(series) ? series : []);
-      setPublishedArticles(Array.isArray(articles) ? articles : []);
+        : (articlesPayload as { articles?: unknown[] } | null)?.articles;
+      const normalizedBooks = Array.isArray(books)
+        ? books.map(normalizePublishedBook).filter((book): book is Book => book !== null)
+        : [];
+      const normalizedSeries = Array.isArray(series)
+        ? series.map(normalizePublishedSeries).filter((item): item is Series => item !== null)
+        : [];
+      const normalizedArticles = Array.isArray(articles)
+        ? articles.map(normalizePublishedArticle).filter((article): article is BlogPost => article !== null)
+        : [];
+      setPublishedBooks(normalizedBooks);
+      setPublishedSeries(normalizedSeries);
+      setPublishedArticles(normalizedArticles);
       const articleCategoryPayload = articlesPayload as
-        | { articleCategories?: ArticleCategory[]; categories?: ArticleCategory[] }
+        | { articleCategories?: unknown[]; categories?: unknown[] }
         | null;
       const categories = articleCategoryPayload?.articleCategories ?? articleCategoryPayload?.categories;
-      setArticleCategories(Array.isArray(categories) ? categories : []);
+      const normalizedCategories = Array.isArray(categories)
+        ? categories.flatMap((category) => {
+            const record = asRecord(category);
+            if (typeof record.id !== 'string' || typeof record.slug !== 'string') return [];
+            return [{
+              id: record.id,
+              slug: record.slug,
+              name: localizedText(record.name),
+            }];
+          })
+        : [];
+      setArticleCategories(normalizedCategories.length > 0
+        ? normalizedCategories
+        : [...new Map(normalizedArticles.map((article) => [
+            article.categoryId,
+            {
+              id: article.categoryId,
+              slug: article.categoryId,
+              name: article.category,
+            },
+          ])).values()]);
 
       const config =
         configPayload && typeof configPayload === 'object' && 'siteConfig' in configPayload
@@ -174,7 +494,6 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       if (config && typeof config === 'object' && 'navigation' in config && 'theme' in config) {
         const normalized = normalizeSiteConfig(config);
         setSiteConfig(normalized);
-        persistSiteConfigCache(normalized);
       }
     } finally {
       setIsCmsLoading(false);
