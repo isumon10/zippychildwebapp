@@ -52,7 +52,20 @@ export function AdminHeroMediaSubTab() {
   const [slideSubtitleBn, setSlideSubtitleBn] = useState('');
 
   const uploadViaMediaApi = async (file: File): Promise<string> => {
-    if (file.type && !ACCEPTED_IMAGE_TYPES.has(file.type.toLowerCase())) {
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    const fallbackMimeType =
+      extension === 'png'
+        ? 'image/png'
+        : extension === 'jpg' || extension === 'jpeg'
+          ? 'image/jpeg'
+          : extension === 'webp'
+            ? 'image/webp'
+            : '';
+    const declaredMimeType = file.type.toLowerCase();
+    if (
+      !ACCEPTED_IMAGE_TYPES.has(declaredMimeType) &&
+      !ACCEPTED_IMAGE_TYPES.has(fallbackMimeType)
+    ) {
       throw new Error(
         lang === 'bn'
           ? 'শুধুমাত্র PNG, JPEG অথবা WebP ইমেজ আপলোড করা যাবে।'

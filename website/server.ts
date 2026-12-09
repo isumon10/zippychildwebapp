@@ -607,9 +607,51 @@ function sanitizeNavLinkArray(raw: unknown, fallback: SiteNavLink[]): SiteNavLin
       href: sanitizeNavHref(obj.href, '/'),
       label,
       iconKey,
+      ...(typeof obj.visible === 'boolean' ? { visible: obj.visible } : {}),
+      ...(typeof obj.openInNewTab === 'boolean'
+        ? { openInNewTab: obj.openInNewTab }
+        : {}),
     });
   });
   return result;
+}
+
+function sanitizeFooterColumns(
+  raw: unknown,
+  fallback: SiteConfig['navigation']['footerColumns'],
+): SiteConfig['navigation']['footerColumns'] {
+  if (!Array.isArray(raw)) return fallback;
+  const columns = raw
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item, index) => {
+      const links = Array.isArray(item.links)
+        ? item.links
+            .filter((link): link is Record<string, unknown> => Boolean(link && typeof link === 'object'))
+            .map((link, linkIndex) => ({
+              id:
+                typeof link.id === 'string' && link.id.trim()
+                  ? link.id.trim()
+                  : `footer-${index}-${linkIndex}`,
+              href: sanitizeNavHref(link.href, '/'),
+              label: sanitizeLocalizedPair(link.label),
+              ...(typeof link.visible === 'boolean' ? { visible: link.visible } : {}),
+              ...(typeof link.openInNewTab === 'boolean'
+                ? { openInNewTab: link.openInNewTab }
+                : {}),
+            }))
+            .filter((link) => Boolean(link.label.en || link.label.bn))
+        : [];
+      return {
+        id:
+          typeof item.id === 'string' && item.id.trim()
+            ? item.id.trim()
+            : `footer-column-${index}`,
+        heading: sanitizeLocalizedPair(item.heading),
+        links,
+      };
+    })
+    .filter((column) => Boolean(column.heading.en || column.heading.bn));
+  return columns.length > 0 ? columns : fallback;
 }
 
 function sanitizeSiteConfig(raw: unknown, baseInput?: SiteConfig): SiteConfig {
@@ -678,6 +720,42 @@ function sanitizeSiteConfig(raw: unknown, baseInput?: SiteConfig): SiteConfig {
     typeof socialRaw.officialEmail === 'string' && socialRaw.officialEmail.includes('@')
       ? socialRaw.officialEmail.trim()
       : base.social.officialEmail;
+  const footerExploreHeading = sanitizeLocalizedPair(
+    navRaw.footerExploreHeading,
+    base.navigation.footerExploreHeading.en,
+    base.navigation.footerExploreHeading.bn,
+  );
+  const footerExploreLinks = sanitizeNavLinkArray(
+    navRaw.footerExploreLinks,
+    base.navigation.footerExploreLinks,
+  );
+  const footerInfoHeading = sanitizeLocalizedPair(
+    navRaw.footerInfoHeading,
+    base.navigation.footerInfoHeading.en,
+    base.navigation.footerInfoHeading.bn,
+  );
+  const footerInfoLinks = sanitizeNavLinkArray(
+    navRaw.footerInfoLinks,
+    base.navigation.footerInfoLinks,
+  );
+  const legacyFooterColumns = [
+    {
+      id: 'col-explore',
+      heading: footerExploreHeading,
+      links: footerExploreLinks.length > 0
+        ? footerExploreLinks
+        : base.navigation.footerExploreLinks,
+    },
+    {
+      id: 'col-information',
+      heading: footerInfoHeading,
+      links: footerInfoLinks.length > 0
+        ? footerInfoLinks
+        : base.navigation.footerInfoLinks,
+    },
+  ];
+  const configuredFooterColumns = sanitizeFooterColumns(navRaw.footerColumns, []);
+  const hasConfiguredFooterLinks = configuredFooterColumns.some((column) => column.links.length > 0);
 
   return {
     id: 'site-config',
@@ -729,21 +807,16 @@ function sanitizeSiteConfig(raw: unknown, baseInput?: SiteConfig): SiteConfig {
     },
     navigation: {
       headerLinks: sanitizeNavLinkArray(navRaw.headerLinks, base.navigation.headerLinks),
-      footerExploreHeading: sanitizeLocalizedPair(
-        navRaw.footerExploreHeading,
-        base.navigation.footerExploreHeading.en,
-        base.navigation.footerExploreHeading.bn
-      ),
-      footerExploreLinks: sanitizeNavLinkArray(
-        navRaw.footerExploreLinks,
-        base.navigation.footerExploreLinks
-      ),
-      footerInfoHeading: sanitizeLocalizedPair(
-        navRaw.footerInfoHeading,
-        base.navigation.footerInfoHeading.en,
-        base.navigation.footerInfoHeading.bn
-      ),
-      footerInfoLinks: sanitizeNavLinkArray(navRaw.footerInfoLinks, base.navigation.footerInfoLinks),
+      footerExploreHeading,
+      footerExploreLinks,
+      footerInfoHeading,
+      footerInfoLinks,
+      footerColumns:
+        hasConfiguredFooterLinks
+          ? configuredFooterColumns
+          : legacyFooterColumns.length > 0
+            ? legacyFooterColumns
+            : base.navigation.footerColumns,
     },
     social: {
       communityHeading: sanitizeLocalizedPair(

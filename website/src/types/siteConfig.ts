@@ -5,6 +5,14 @@ export interface SiteNavLink {
   href: string;
   label: LocalizedText;
   iconKey?: 'home' | 'books' | 'series' | 'blog' | 'link';
+  visible?: boolean;
+  openInNewTab?: boolean;
+}
+
+export interface FooterColumn {
+  id: string;
+  heading: LocalizedText;
+  links: SiteNavLink[];
 }
 
 export interface SiteSocialLink {
@@ -83,6 +91,7 @@ export interface SiteNavigationConfig {
   footerExploreLinks: SiteNavLink[];
   footerInfoHeading: LocalizedText;
   footerInfoLinks: SiteNavLink[];
+  footerColumns: FooterColumn[];
 }
 
 export interface SiteSocialConfig {
@@ -608,6 +617,28 @@ export function createDefaultSiteConfig(): SiteConfig {
           label: { en: 'Terms of Use', bn: 'ব্যবহারের শর্তাবলি' },
         },
         { id: 'f-info-contact', href: '/contact', label: { en: 'Contact', bn: 'যোগাযোগ' } },
+      ],
+      footerColumns: [
+        {
+          id: 'col-explore',
+          heading: { en: 'Explore', bn: 'ঘুরে দেখুন' },
+          links: [
+            { id: 'f-exp-home', href: '/', label: { en: 'Home', bn: 'হোম' } },
+            { id: 'f-exp-books', href: '/books', label: { en: 'Storybooks', bn: 'গল্পের বই' } },
+            { id: 'f-exp-series', href: '/series', label: { en: 'Story Series', bn: 'গল্পের সিরিজ' } },
+            { id: 'f-exp-blog', href: '/blog', label: { en: 'Articles', bn: 'পড়ার কথা' } },
+          ],
+        },
+        {
+          id: 'col-information',
+          heading: { en: 'Information', bn: 'তথ্য ও সহায়তা' },
+          links: [
+            { id: 'f-info-about', href: '/about', label: { en: 'About Zippy', bn: 'আমাদের সম্পর্কে' } },
+            { id: 'f-info-privacy', href: '/privacy', label: { en: 'Privacy Policy', bn: 'গোপনীয়তা নীতি' } },
+            { id: 'f-info-terms', href: '/terms', label: { en: 'Terms of Use', bn: 'ব্যবহারের শর্তাবলি' } },
+            { id: 'f-info-contact', href: '/contact', label: { en: 'Contact', bn: 'যোগাযোগ' } },
+          ],
+        },
       ],
     },
     social: {

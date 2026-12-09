@@ -7,6 +7,8 @@ export interface MediaUploadResponse {
   url: string;
 }
 
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+
 export interface CmsSiteConfigBundle {
   draftConfig: Partial<SiteConfig>;
   publishedConfig: Partial<SiteConfig>;
@@ -146,9 +148,6 @@ export async function uploadAdminMediaFile(
     png: 'image/png',
     webp: 'image/webp',
   };
-  const mimeType = file.type === 'image/jpg'
-    ? 'image/jpeg'
-    : file.type || extensionMimeTypes[extension || ''] || '';
   const allowedTypes = new Set([
     'application/pdf',
     'image/jpeg',
@@ -157,12 +156,16 @@ export async function uploadAdminMediaFile(
     'image/x-icon',
     'image/vnd.microsoft.icon',
   ]);
+  const declaredMimeType = file.type === 'image/jpg' ? 'image/jpeg' : file.type;
+  const fallbackMimeType = extensionMimeTypes[extension || ''] || '';
+  const mimeType = allowedTypes.has(declaredMimeType)
+    ? declaredMimeType
+    : fallbackMimeType;
   if (!allowedTypes.has(mimeType)) {
     throw new AuthApiError(400, 'UNSUPPORTED_UPLOAD_TYPE', 'Only PNG, JPEG, WebP, ICO, or PDF files are supported.');
   }
-  const maxBytes = mimeType === 'application/pdf' ? 20 * 1024 * 1024 : 5 * 1024 * 1024;
-  if (file.size > maxBytes) {
-    throw new AuthApiError(400, 'UPLOAD_TOO_LARGE', `File exceeds the ${Math.round(maxBytes / 1024 / 1024)} MB limit.`);
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new AuthApiError(400, 'UPLOAD_TOO_LARGE', 'File exceeds the 50 MB limit.');
   }
   const headers: Record<string, string> = {
     'X-Requested-With': 'XMLHttpRequest',

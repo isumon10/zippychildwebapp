@@ -46,6 +46,7 @@ import {
 } from './server/supabaseStore.ts';
 
 const PORT = Number(process.env.PORT) || 5000;
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 const SESSION_COOKIE_NAME = 'zippy_admin_session';
 const SESSION_TTL_SECONDS = 12 * 60 * 60;
 const ALLOWED_ORIGINS = new Set(
@@ -312,7 +313,7 @@ async function uploadRequest(req: express.Request, res: express.Response): Promi
     suppliedName = typeof body.filename === 'string' ? body.filename : '';
   }
   const extension = allowedTypes[mimeType];
-  if (!extension || bytes.length === 0 || bytes.length > 50 * 1024 * 1024) {
+  if (!extension || bytes.length === 0 || bytes.length > MAX_UPLOAD_BYTES) {
     res.status(400).json({ code: 'INVALID_UPLOAD', message: 'Unsupported file type or upload size.' });
     return;
   }
@@ -387,7 +388,8 @@ async function startServer() {
     }
     next();
   });
-  app.use(express.json({ limit: '10mb' }));
+  app.use(express.json({ limit: '70mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '70mb' }));
 
   // Auth status & session inspection
   app.get('/api/auth/status', (_req, res) => {
@@ -967,7 +969,7 @@ async function startServer() {
 
   const rawUpload = express.raw({
     type: ['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'image/x-icon', 'image/vnd.microsoft.icon', 'audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/webm'],
-    limit: '50mb',
+    limit: MAX_UPLOAD_BYTES,
   });
   app.post('/api/upload', verifyMutationOrigin, requireAdminAuth, requireContentEditor, rawUpload, uploadRequest);
   app.post('/api/admin/media/image', verifyMutationOrigin, requireAdminAuth, requireContentEditor, rawUpload, uploadRequest);

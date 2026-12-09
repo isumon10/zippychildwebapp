@@ -84,6 +84,37 @@ function normalizeDynamicPages(value: unknown): SiteConfig['dynamicPages'] {
   );
 }
 
+function normalizeFooterColumns(value: unknown): SiteConfig['navigation']['footerColumns'] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((column, index) => {
+    const record = asRecord(column);
+    const heading = localizedText(record.heading);
+    if (!heading.en && !heading.bn) return [];
+    const links = Array.isArray(record.links)
+      ? record.links.flatMap((link, linkIndex) => {
+          const item = asRecord(link);
+          if (typeof item.href !== 'string') return [];
+          const label = localizedText(item.label);
+          if (!label.en && !label.bn) return [];
+          return [{
+            id: asText(item.id, `footer-${index}-${linkIndex}`),
+            href: item.href,
+            label,
+            ...(typeof item.visible === 'boolean' ? { visible: item.visible } : {}),
+            ...(typeof item.openInNewTab === 'boolean'
+              ? { openInNewTab: item.openInNewTab }
+              : {}),
+          }];
+        })
+      : [];
+    return [{
+      id: asText(record.id, `footer-column-${index}`),
+      heading,
+      links,
+    }];
+  });
+}
+
 function normalizeSiteConfig(cfg: SiteConfig): SiteConfig {
   const source = asRecord(cfg);
   const branding = asRecord(source.branding);
@@ -108,6 +139,38 @@ function normalizeSiteConfig(cfg: SiteConfig): SiteConfig {
     isRecord(copy.hero) && isRecord(copy.sections) && isRecord(copy.pages);
   const youtube = social.youtube;
   const facebook = social.facebook;
+  const configuredFooterColumns = normalizeFooterColumns(navigation.footerColumns);
+  const hasConfiguredFooterLinks = configuredFooterColumns.some((column) => column.links.length > 0);
+  const legacyFooterColumns = [
+    {
+      id: 'col-explore',
+      heading: localizedText(
+        navigation.footerExploreHeading,
+        DEFAULT_SITE_CONFIG.navigation.footerExploreHeading.en,
+      ),
+      links: normalizeFooterColumns([{
+        id: 'col-explore',
+        heading: navigation.footerExploreHeading,
+        links: Array.isArray(navigation.footerExploreLinks) && navigation.footerExploreLinks.length > 0
+          ? navigation.footerExploreLinks
+          : DEFAULT_SITE_CONFIG.navigation.footerExploreLinks,
+      }])[0]?.links ?? [],
+    },
+    {
+      id: 'col-information',
+      heading: localizedText(
+        navigation.footerInfoHeading,
+        DEFAULT_SITE_CONFIG.navigation.footerInfoHeading.en,
+      ),
+      links: normalizeFooterColumns([{
+        id: 'col-information',
+        heading: navigation.footerInfoHeading,
+        links: Array.isArray(navigation.footerInfoLinks) && navigation.footerInfoLinks.length > 0
+          ? navigation.footerInfoLinks
+          : DEFAULT_SITE_CONFIG.navigation.footerInfoLinks,
+      }])[0]?.links ?? [],
+    },
+  ];
 
   return {
     ...DEFAULT_SITE_CONFIG,
@@ -157,6 +220,11 @@ function normalizeSiteConfig(cfg: SiteConfig): SiteConfig {
       footerInfoLinks: Array.isArray(navigation.footerInfoLinks)
         ? navigation.footerInfoLinks as SiteConfig['navigation']['footerInfoLinks']
         : DEFAULT_SITE_CONFIG.navigation.footerInfoLinks,
+      footerColumns: hasConfiguredFooterLinks
+        ? configuredFooterColumns
+        : legacyFooterColumns.length > 0
+          ? legacyFooterColumns
+          : DEFAULT_SITE_CONFIG.navigation.footerColumns,
     },
     social: {
       ...DEFAULT_SITE_CONFIG.social,

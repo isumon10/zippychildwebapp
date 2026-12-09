@@ -5,7 +5,7 @@ import path from 'node:path';
 const STORE_DIR = path.resolve(process.cwd(), '.zippy-admin-store');
 const MEDIA_DIR = path.join(STORE_DIR, 'media');
 const CMS_CONFIG_FILE = path.join(STORE_DIR, 'cms-config.json');
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 export interface LocalizedText {
   en: string;
@@ -289,7 +289,7 @@ export function saveUploadedMediaImage(dataUrl: string): { url: string } {
     throw new CmsStoreError(
       413,
       'IMAGE_TOO_LARGE',
-      'Uploaded image exceeds the maximum 5 MB limit.',
+      'Uploaded image exceeds the maximum 50 MB limit.',
     );
   }
 

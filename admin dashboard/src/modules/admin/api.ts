@@ -54,11 +54,17 @@ export function mergeSiteConfig(partial?: Partial<SiteConfig> | null): SiteConfi
       ...(partial.navigation || {}),
       headerLinks: partial.navigation?.headerLinks ?? DEFAULT_SITE_CONFIG.navigation.headerLinks,
       footerExploreLinks:
-        partial.navigation?.footerExploreLinks ?? DEFAULT_SITE_CONFIG.navigation.footerExploreLinks,
+        partial.navigation?.footerExploreLinks?.length
+          ? partial.navigation.footerExploreLinks
+          : DEFAULT_SITE_CONFIG.navigation.footerExploreLinks,
       footerInfoLinks:
-        partial.navigation?.footerInfoLinks ?? DEFAULT_SITE_CONFIG.navigation.footerInfoLinks,
+        partial.navigation?.footerInfoLinks?.length
+          ? partial.navigation.footerInfoLinks
+          : DEFAULT_SITE_CONFIG.navigation.footerInfoLinks,
       footerColumns:
-        partial.navigation?.footerColumns ?? DEFAULT_SITE_CONFIG.navigation.footerColumns,
+        partial.navigation?.footerColumns?.some((column) => column.links.length > 0)
+          ? partial.navigation.footerColumns
+          : DEFAULT_SITE_CONFIG.navigation.footerColumns,
     },
     theme: {
       light: {

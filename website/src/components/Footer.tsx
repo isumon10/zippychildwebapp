@@ -160,54 +160,33 @@ export function Footer() {
               </div>
             </div>
 
-            {/* Explore Links (Column 01) */}
-            <div className="md:col-span-2 space-y-3">
-              <h3 className="text-base font-semibold text-[var(--zippy-text)] dark:text-white">
-                {navigation.footerExploreHeading[language] || navigation.footerExploreHeading.en}
-              </h3>
-              <ul className="space-y-2.5 text-base font-medium text-[var(--zippy-text)] dark:text-white/95">
-                {navigation.footerExploreLinks.map((link) => {
-                  const external = isExternalUrl(link.href);
-                  return (
-                    <li key={link.id}>
-                      <a
-                        href={link.href}
-                        target={external ? '_blank' : undefined}
-                        rel={external ? 'noopener noreferrer' : undefined}
-                        onClick={(e) => handleLink(e, link.href)}
-                        className="zippy-nav underline-offset-4 hover:underline transition-colors"
-                      >
-                        {link.label[language] || link.label.en || link.href}
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-
-            {/* Information Links (Column 02) */}
-            <div className="md:col-span-2 space-y-3">
-              <h3 className="text-base font-semibold text-[var(--zippy-text)] dark:text-white">
-                {navigation.footerInfoHeading[language] || navigation.footerInfoHeading.en}
-              </h3>
-              <ul className="space-y-2.5 text-base font-medium text-[var(--zippy-text)] dark:text-white/95">
-                {navigation.footerInfoLinks.map((link) => {
-                  const external = isExternalUrl(link.href);
-                  return (
-                    <li key={link.id}>
-                      <a
-                        href={link.href}
-                        target={external ? '_blank' : undefined}
-                        rel={external ? 'noopener noreferrer' : undefined}
-                        onClick={(e) => handleLink(e, link.href)}
-                        className="zippy-nav underline-offset-4 hover:underline transition-colors"
-                      >
-                        {link.label[language] || link.label.en || link.href}
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
+            {/* Footer menu columns */}
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:col-span-4">
+              {navigation.footerColumns.map((column) => (
+                <div key={column.id} className="space-y-3">
+                  <h3 className="text-base font-semibold text-[var(--zippy-text)] dark:text-white">
+                    {column.heading[language] || column.heading.en}
+                  </h3>
+                  <ul className="space-y-2.5 text-base font-medium text-[var(--zippy-text)] dark:text-white/95">
+                    {column.links.filter((link) => link.visible !== false).map((link) => {
+                      const external = isExternalUrl(link.href);
+                      return (
+                        <li key={link.id}>
+                          <a
+                            href={link.href}
+                            target={external || link.openInNewTab ? '_blank' : undefined}
+                            rel={external || link.openInNewTab ? 'noopener noreferrer' : undefined}
+                            onClick={(e) => handleLink(e, link.href)}
+                            className="zippy-nav underline-offset-4 hover:underline transition-colors"
+                          >
+                            {link.label[language] || link.label.en || link.href}
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
             </div>
 
             {/* Community Links: YouTube, Facebook & Extra Links */}

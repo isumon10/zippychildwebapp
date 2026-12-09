@@ -852,7 +852,13 @@ export function AdminSiteCustomizerTab({
               (next) =>
                 setDraft((prev) => ({
                   ...prev,
-                  navigation: { ...prev.navigation, footerExploreHeading: next },
+                  navigation: {
+                    ...prev.navigation,
+                    footerExploreHeading: next,
+                    footerColumns: prev.navigation.footerColumns.map((column, index) =>
+                      index === 0 ? { ...column, heading: next } : column,
+                    ),
+                  },
                 }))
             )}
             {renderNavBuilder(
@@ -861,7 +867,13 @@ export function AdminSiteCustomizerTab({
               (next) =>
                 setDraft((prev) => ({
                   ...prev,
-                  navigation: { ...prev.navigation, footerExploreLinks: next },
+                  navigation: {
+                    ...prev.navigation,
+                    footerExploreLinks: next,
+                    footerColumns: prev.navigation.footerColumns.map((column, index) =>
+                      index === 0 ? { ...column, links: next } : column,
+                    ),
+                  },
                 }))
             )}
           </div>
@@ -873,7 +885,13 @@ export function AdminSiteCustomizerTab({
               (next) =>
                 setDraft((prev) => ({
                   ...prev,
-                  navigation: { ...prev.navigation, footerInfoHeading: next },
+                  navigation: {
+                    ...prev.navigation,
+                    footerInfoHeading: next,
+                    footerColumns: prev.navigation.footerColumns.map((column, index) =>
+                      index === 1 ? { ...column, heading: next } : column,
+                    ),
+                  },
                 }))
             )}
             {renderNavBuilder(
@@ -882,7 +900,13 @@ export function AdminSiteCustomizerTab({
               (next) =>
                 setDraft((prev) => ({
                   ...prev,
-                  navigation: { ...prev.navigation, footerInfoLinks: next },
+                  navigation: {
+                    ...prev.navigation,
+                    footerInfoLinks: next,
+                    footerColumns: prev.navigation.footerColumns.map((column, index) =>
+                      index === 1 ? { ...column, links: next } : column,
+                    ),
+                  },
                 }))
             )}
           </div>

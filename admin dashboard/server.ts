@@ -168,7 +168,8 @@ function handleRouteError(res: express.Response, err: unknown): void {
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '10mb' }));
+  app.use(express.json({ limit: '70mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '70mb' }));
 
   // Auth status & session inspection
   app.get('/api/auth/status', (_req, res) => {
