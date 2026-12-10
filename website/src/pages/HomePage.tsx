@@ -461,7 +461,7 @@ export function HomePage() {
 
       {/* Section 05: Offline Reading / My Shelf How It Works */}
       {landing.offline.visible && (
-        <section className="border-t border-[#331103]/5 dark:border-slate-800 bg-[var(--zippy-section-bg)] py-12 sm:py-16 transition-colors duration-300">
+        <section className="border-t border-[#331103]/5 dark:border-[#1C2942] bg-[var(--zippy-section-bg)] py-12 sm:py-16 transition-colors duration-300 dark:bg-[#10182B]">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="rounded-[32px] border border-[#FF5D1E]/15 dark:border-slate-700/80 bg-gradient-to-br from-[#FFE4D8] via-[#FFF6DC] to-[#DCF1EE] dark:from-[#1B2542] dark:via-[#17223B] dark:to-[#13292D] px-5 py-10 sm:px-8 sm:py-12 lg:px-10 shadow-[0_12px_36px_-18px_rgba(51,17,3,0.12)]">
               <div className="mx-auto max-w-[60ch] text-center">
@@ -676,7 +676,7 @@ export function HomePage() {
       {landing.latestBooks.visible && (
         <section
           aria-labelledby="latest-books-heading"
-          className="border-t border-[#331103]/5 dark:border-slate-800 bg-[var(--zippy-page-bg)] py-14 sm:py-16 transition-colors duration-300"
+          className="border-t border-[#331103]/5 dark:border-[#1C2942] bg-[var(--zippy-page-bg)] py-14 sm:py-16 transition-colors duration-300 dark:bg-[#10182B]"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -721,9 +721,9 @@ export function HomePage() {
                       key={`empty-latest-${slotIdx}`}
                       className={`flex flex-col min-w-0 ${slotIdx === 2 ? 'hidden md:flex' : ''}`}
                     >
-                      <div className="flex flex-1 flex-col justify-between rounded-[20px] sm:rounded-[28px] border-2 border-dashed border-[#331103]/15 dark:border-slate-700 bg-[var(--zippy-card-bg)] p-3 sm:p-6">
+                      <div className="flex flex-1 flex-col justify-between rounded-[20px] sm:rounded-[28px] border-2 border-dashed border-[#331103]/15 dark:border-[#33425E] bg-[var(--zippy-card-bg)] p-3 sm:p-6 dark:bg-[#17223B]">
                         <div className="min-w-0">
-                          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[14px] sm:rounded-[20px] bg-[var(--zippy-page-bg)]">
+                          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[14px] sm:rounded-[20px] bg-[var(--zippy-page-bg)] dark:bg-[#142B27]">
                             <SafeImage
                               src=""
                               alt={
@@ -742,19 +742,19 @@ export function HomePage() {
                             />
                           </div>
                           <div className="mt-3 sm:mt-4 flex flex-col items-center gap-1.5 text-center">
-                            <p className="text-sm sm:text-base font-bold text-[var(--zippy-text)]/80">
+                            <p className="text-sm sm:text-base font-bold text-[var(--zippy-text)]/80 dark:text-[#D4DEEF]">
                               {language === 'bn'
                                 ? 'এখনো কোনো বই নেই'
                                 : 'No storybooks yet'}
                             </p>
-                            <p className="text-xs sm:text-sm text-[var(--zippy-text)]/60">
+                            <p className="text-xs sm:text-sm text-[var(--zippy-text)]/60 dark:text-[#8FA2C4]">
                               {language === 'bn'
                                 ? 'অ্যাডমিন প্যানেল থেকে নতুন বই যোগ করুন'
                                 : 'Add storybooks from Admin'}
                             </p>
                           </div>
                         </div>
-                        <span className="mt-3 sm:mt-5 inline-flex items-center justify-center self-center rounded-full border-2 border-dashed border-[#331103]/15 dark:border-slate-600 px-4 py-1.5 text-xs sm:text-sm font-medium text-[var(--zippy-text)]/45">
+                        <span className="mt-3 sm:mt-5 inline-flex items-center justify-center self-center rounded-full border-2 border-dashed border-[#331103]/15 dark:border-[#40516C] px-4 py-1.5 text-xs sm:text-sm font-medium text-[var(--zippy-text)]/45 dark:text-[#8193B2]">
                           {language === 'bn' ? 'শীঘ্রই আসছে' : 'Coming Soon'}
                         </span>
                       </div>
@@ -771,7 +771,7 @@ export function HomePage() {
           <WaveDivider
             variant="gentle"
             fillClass="fill-[#EAF4FB] dark:fill-[#162038]"
-            className="bg-[var(--zippy-page-bg)] -mb-px"
+            className="bg-[var(--zippy-page-bg)] dark:bg-[#10182B] -mb-px"
           />
           <section
             aria-labelledby="series-showcase-heading"

@@ -3,7 +3,7 @@ import { BookOpen, ExternalLink, Globe } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useRouter } from '../context/RouterContext';
-import { DEFAULT_FOOTER_LOGO_URL } from '../types/siteConfig';
+import { DEFAULT_FOOTER_LOGO_URL, DEFAULT_SITE_CONFIG } from '../types/siteConfig';
 import { SafeImage } from './SafeImage';
 import { WaveDivider } from './WaveDivider';
 
@@ -12,7 +12,7 @@ function isExternalUrl(href: string) {
 }
 
 export function Footer() {
-  const { language } = useLanguage();
+  const { language, bedtimeMode } = useLanguage();
   const { effectiveSiteConfig } = useContent();
   const { navigate } = useRouter();
 
@@ -23,9 +23,40 @@ export function Footer() {
   };
 
   const { branding, navigation, social, copy, pageSections } = effectiveSiteConfig;
+  const exploreLinks =
+    navigation.footerColumns?.[0]?.links?.filter((link) => link.visible !== false)
+    ?? navigation.footerExploreLinks?.filter((link) => link.visible !== false)
+    ?? DEFAULT_SITE_CONFIG.navigation.footerExploreLinks;
+  const infoLinks =
+    navigation.footerColumns?.[1]?.links?.filter((link) => link.visible !== false)
+    ?? navigation.footerInfoLinks?.filter((link) => link.visible !== false)
+    ?? DEFAULT_SITE_CONFIG.navigation.footerInfoLinks;
+  const exploreHeading =
+    navigation.footerColumns?.[0]?.heading
+    ?? navigation.footerExploreHeading
+    ?? DEFAULT_SITE_CONFIG.navigation.footerExploreHeading;
+  const infoHeading =
+    navigation.footerColumns?.[1]?.heading
+    ?? navigation.footerInfoHeading
+    ?? DEFAULT_SITE_CONFIG.navigation.footerInfoHeading;
+  const footerCopy = {
+    tagline: copy.footer.tagline?.en || copy.footer.tagline?.bn
+      ? copy.footer.tagline
+      : DEFAULT_SITE_CONFIG.copy.footer.tagline,
+    ctaStorybooks: copy.footer.ctaStorybooks?.en || copy.footer.ctaStorybooks?.bn
+      ? copy.footer.ctaStorybooks
+      : DEFAULT_SITE_CONFIG.copy.footer.ctaStorybooks,
+    ctaArticles: copy.footer.ctaArticles?.en || copy.footer.ctaArticles?.bn
+      ? copy.footer.ctaArticles
+      : DEFAULT_SITE_CONFIG.copy.footer.ctaArticles,
+    copyright: copy.footer.copyright?.en || copy.footer.copyright?.bn
+      ? copy.footer.copyright
+      : DEFAULT_SITE_CONFIG.copy.footer.copyright,
+  };
   const [footerLogoFailed, setFooterLogoFailed] = useState(false);
   const footerBannerSrc = (branding?.footerBannerUrl || '').trim();
   const footerLogoSrc = (branding?.footerLogoUrl || '').trim();
+  const footerBackground = bedtimeMode ? 'var(--zippy-footer-bg)' : '#FF5D1E';
 
   useEffect(() => {
     setFooterLogoFailed(false);
@@ -43,7 +74,10 @@ export function Footer() {
       : 'Zippy reading a cozy bedtime story under the moonlight';
 
   return (
-    <footer className="relative overflow-hidden bg-[var(--zippy-footer-bg)] text-[var(--zippy-text)] dark:text-white transition-colors duration-300">
+    <footer
+      className="relative overflow-hidden text-[var(--zippy-text)] dark:text-white transition-colors duration-300"
+      style={{ backgroundColor: footerBackground }}
+    >
       {/* Top Cloud Wave Overlaid Directly on Top of the Footer Image */}
       <WaveDivider
         variant="cloud"
@@ -52,47 +86,46 @@ export function Footer() {
         className="absolute inset-x-0 top-0 z-20 -mt-px"
       />
 
-      {/* Desktop / Tablet Full-Bleed Footer Background Image */}
-      <div className="hidden md:block absolute inset-x-0 -top-6 lg:-top-9 pointer-events-none">
+      {/* Desktop / Tablet Full-Bleed Footer Scene */}
+      <div className="relative hidden h-[540px] overflow-hidden md:block lg:h-[600px] xl:h-[640px]">
         <SafeImage
           src={footerBannerSrc}
           alt={bannerAlt}
-          className="block w-full h-auto min-h-[400px] lg:min-h-[460px] object-cover object-[70%_25%]"
-        />
-      </div>
-
-      {/* Mobile Footer Scene Framed Cleanly Beneath Top Wave with Bottom-to-Top Fade */}
-      <div className="relative md:hidden">
-        <SafeImage
-          src={footerBannerSrc}
-          alt={bannerAlt}
-          className="aspect-[4/3] w-full object-cover object-[76%_35%]"
+          className="absolute inset-0 h-full w-full object-cover object-[70%_35%]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-20"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-32 lg:h-36"
           style={{
             background:
-              'linear-gradient(to top, var(--zippy-footer-bg), color-mix(in srgb, var(--zippy-footer-bg) 80%, transparent), transparent)',
+              `linear-gradient(to bottom, transparent 0%, color-mix(in srgb, ${footerBackground} 12%, transparent) 18%, color-mix(in srgb, ${footerBackground} 48%, transparent) 48%, ${footerBackground} 100%)`,
           }}
         />
       </div>
 
-      {/* Desktop / Tablet Open Scene Window + Bottom-to-Top Gradient Transition Into Solid Brand Color */}
-      <div aria-hidden="true" className="hidden md:block relative z-10 pointer-events-none">
-        <div className="h-48 lg:h-60 xl:h-[17.5rem] min-[1400px]:h-[21rem]" />
+      {/* Mobile Footer Scene */}
+      <div className="relative h-[460px] overflow-hidden sm:h-[520px] md:hidden">
+        <SafeImage
+          src={footerBannerSrc}
+          alt={bannerAlt}
+          className="absolute inset-0 h-full w-full object-cover object-[76%_35%]"
+        />
         <div
-          className="h-24 lg:h-28 transition-colors duration-300"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-28"
           style={{
             background:
-              'linear-gradient(to top, var(--zippy-footer-bg), color-mix(in srgb, var(--zippy-footer-bg) 75%, transparent) 45%, transparent)',
+              `linear-gradient(to bottom, transparent 0%, color-mix(in srgb, ${footerBackground} 18%, transparent) 20%, color-mix(in srgb, ${footerBackground} 70%, transparent) 72%, ${footerBackground} 100%)`,
           }}
         />
       </div>
 
       {/* Footer Content Placed Cleanly Over Solid Brand Color */}
-      <div className="relative z-10 bg-[var(--zippy-footer-bg)] transition-colors duration-300">
-        <div className="mx-auto max-w-6xl px-4 pt-4 pb-8 sm:px-6 lg:px-8">
+      <div
+        className="relative z-10 transition-colors duration-300"
+        style={{ backgroundColor: footerBackground }}
+      >
+        <div className="mx-auto max-w-6xl px-4 pb-8 pt-[20px] sm:px-6 sm:pb-10 sm:pt-[20px] lg:px-8 lg:pb-12 lg:pt-[20px]">
           <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
             {/* Brand Column */}
             <div className="md:col-span-5 space-y-4">
@@ -139,8 +172,8 @@ export function Footer() {
                   />
                 )}
               </a>
-              <p className="max-w-sm text-base font-normal leading-[1.6] text-[var(--zippy-text)] dark:text-white/95">
-                {copy.footer.tagline[language] || copy.footer.tagline.en}
+              <p className="max-w-sm text-base font-normal leading-[1.6] text-[#331103] dark:text-white/95">
+                {footerCopy.tagline[language] || footerCopy.tagline.en}
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <a
@@ -148,45 +181,66 @@ export function Footer() {
                   onClick={(e) => handleLink(e, '/books')}
                   className="zippy-btn inline-flex items-center justify-center rounded-full bg-[#331103] dark:bg-white px-5 py-2.5 text-[15px] font-semibold text-white dark:text-[#331103] shadow-xs hover:bg-[#1D0901] dark:hover:bg-[#FFFDD0] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#331103] dark:focus-visible:outline-white"
                 >
-                  {copy.footer.ctaStorybooks[language] || copy.footer.ctaStorybooks.en}
+                  {footerCopy.ctaStorybooks[language] || footerCopy.ctaStorybooks.en}
                 </a>
                 <a
                   href="/blog"
                   onClick={(e) => handleLink(e, '/blog')}
                   className="zippy-btn inline-flex items-center justify-center rounded-full border-2 border-[#331103]/25 dark:border-white/40 bg-[var(--zippy-sec-btn-bg)] px-5 py-2.5 text-[15px] font-semibold text-[var(--zippy-sec-btn-text)] hover:opacity-90 transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#331103] dark:focus-visible:outline-white"
                 >
-                  {copy.footer.ctaArticles[language] || copy.footer.ctaArticles.en}
+                  {footerCopy.ctaArticles[language] || footerCopy.ctaArticles.en}
                 </a>
               </div>
             </div>
 
-            {/* Footer menu columns */}
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:col-span-4">
-              {navigation.footerColumns.map((column) => (
-                <div key={column.id} className="space-y-3">
-                  <h3 className="text-base font-semibold text-[var(--zippy-text)] dark:text-white">
-                    {column.heading[language] || column.heading.en}
-                  </h3>
-                  <ul className="space-y-2.5 text-base font-medium text-[var(--zippy-text)] dark:text-white/95">
-                    {column.links.filter((link) => link.visible !== false).map((link) => {
-                      const external = isExternalUrl(link.href);
-                      return (
-                        <li key={link.id}>
-                          <a
-                            href={link.href}
-                            target={external || link.openInNewTab ? '_blank' : undefined}
-                            rel={external || link.openInNewTab ? 'noopener noreferrer' : undefined}
-                            onClick={(e) => handleLink(e, link.href)}
-                            className="zippy-nav underline-offset-4 hover:underline transition-colors"
-                          >
-                            {link.label[language] || link.label.en || link.href}
-                          </a>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
+            {/* Explore Links */}
+            <div className="space-y-3 md:col-span-2">
+              <h3 className="text-base font-semibold text-[var(--zippy-text)] dark:text-white">
+                {exploreHeading[language] || exploreHeading.en}
+              </h3>
+              <ul className="space-y-2.5 text-base font-medium text-[var(--zippy-text)] dark:text-white/95">
+                {exploreLinks.map((link) => {
+                  const external = isExternalUrl(link.href);
+                  return (
+                    <li key={link.id}>
+                      <a
+                        href={link.href}
+                        target={external || link.openInNewTab ? '_blank' : undefined}
+                        rel={external || link.openInNewTab ? 'noopener noreferrer' : undefined}
+                        onClick={(e) => handleLink(e, link.href)}
+                        className="zippy-nav underline-offset-4 hover:underline transition-colors"
+                      >
+                        {link.label[language] || link.label.en || link.href}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            {/* Information Links */}
+            <div className="space-y-3 md:col-span-2">
+              <h3 className="text-base font-semibold text-[var(--zippy-text)] dark:text-white">
+                {infoHeading[language] || infoHeading.en}
+              </h3>
+              <ul className="space-y-2.5 text-base font-medium text-[var(--zippy-text)] dark:text-white/95">
+                {infoLinks.map((link) => {
+                  const external = isExternalUrl(link.href);
+                  return (
+                    <li key={link.id}>
+                      <a
+                        href={link.href}
+                        target={external || link.openInNewTab ? '_blank' : undefined}
+                        rel={external || link.openInNewTab ? 'noopener noreferrer' : undefined}
+                        onClick={(e) => handleLink(e, link.href)}
+                        className="zippy-nav underline-offset-4 hover:underline transition-colors"
+                      >
+                        {link.label[language] || link.label.en || link.href}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
 
             {/* Community Links: YouTube, Facebook & Extra Links */}
@@ -259,7 +313,7 @@ export function Footer() {
           </div>
 
           <div className="mt-8 border-t border-[var(--zippy-text)]/20 dark:border-white/25 pt-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-[15px] font-normal text-[var(--zippy-text)] dark:text-white">
-            <p>{copy.footer.copyright[language] || copy.footer.copyright.en}</p>
+            <p>{footerCopy.copyright[language] || footerCopy.copyright.en}</p>
           </div>
         </div>
       </div>

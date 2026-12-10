@@ -38,7 +38,7 @@ export function applySiteThemeAndHead(
   );
   root.style.setProperty(
     '--zippy-font-en-display',
-    `'${typo.enDisplayFont}', 'Fredoka', 'Poppins', sans-serif`,
+    `'${typo.enDisplayFont}', 'Nunito', 'Quicksand', system-ui, sans-serif`,
   );
   root.style.setProperty(
     '--zippy-font-en-body',

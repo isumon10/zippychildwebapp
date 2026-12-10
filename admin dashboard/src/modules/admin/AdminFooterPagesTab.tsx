@@ -234,6 +234,18 @@ export function AdminFooterPagesTab() {
                   navigation: {
                     ...p.navigation,
                     footerColumns: structuredClone(DEFAULT_SITE_CONFIG.navigation.footerColumns),
+                    footerExploreLinks: structuredClone(
+                      DEFAULT_SITE_CONFIG.navigation.footerExploreLinks
+                    ),
+                    footerInfoLinks: structuredClone(
+                      DEFAULT_SITE_CONFIG.navigation.footerInfoLinks
+                    ),
+                    footerExploreHeading: structuredClone(
+                      DEFAULT_SITE_CONFIG.navigation.footerExploreHeading
+                    ),
+                    footerInfoHeading: structuredClone(
+                      DEFAULT_SITE_CONFIG.navigation.footerInfoHeading
+                    ),
                   },
                 }))
               }

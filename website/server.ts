@@ -477,7 +477,7 @@ function sanitizeNavHref(input: unknown, fallback: string): string {
   if (typeof input !== 'string') return fallback;
   const trimmed = input.trim();
   if (!trimmed || trimmed.includes('..')) return fallback;
-  if (trimmed.startsWith('/')) return trimmed;
+  if (trimmed.startsWith('/')) return trimmed === '/catalog' ? '/books' : trimmed;
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return trimmed;
@@ -551,16 +551,22 @@ function clampScale(val: unknown, fallback: number): number {
 
 function sanitizeTypography(raw: unknown, base: SiteTypographyConfig): SiteTypographyConfig {
   const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const rawDisplayFont = String(obj.enDisplayFont || '');
+  const rawBodyFont = String(obj.enBodyFont || '');
   return {
     bnFont: VALID_BN_FONTS.has(String(obj.bnFont))
       ? (String(obj.bnFont) as SiteTypographyConfig['bnFont'])
       : base.bnFont,
-    enDisplayFont: VALID_EN_DISPLAY_FONTS.has(String(obj.enDisplayFont))
-      ? (String(obj.enDisplayFont) as SiteTypographyConfig['enDisplayFont'])
-      : base.enDisplayFont,
-    enBodyFont: VALID_EN_BODY_FONTS.has(String(obj.enBodyFont))
-      ? (String(obj.enBodyFont) as SiteTypographyConfig['enBodyFont'])
-      : base.enBodyFont,
+    enDisplayFont: rawDisplayFont === 'Fredoka'
+      ? 'Quicksand'
+      : VALID_EN_DISPLAY_FONTS.has(rawDisplayFont)
+        ? (rawDisplayFont as SiteTypographyConfig['enDisplayFont'])
+        : base.enDisplayFont,
+    enBodyFont: rawBodyFont === 'Inter'
+      ? 'Nunito'
+      : VALID_EN_BODY_FONTS.has(rawBodyFont)
+        ? (rawBodyFont as SiteTypographyConfig['enBodyFont'])
+        : base.enBodyFont,
     headingWeight:
       obj.headingWeight === '600' || obj.headingWeight === '700' || obj.headingWeight === '800'
         ? obj.headingWeight
@@ -578,9 +584,11 @@ function sanitizeTypography(raw: unknown, base: SiteTypographyConfig): SiteTypog
     subtitleStyle: obj.subtitleStyle === 'italic' ? 'italic' : 'normal',
     subtitleScale: clampScale(obj.subtitleScale, base.subtitleScale),
     bodyWeight:
-      obj.bodyWeight === '400' || obj.bodyWeight === '500' || obj.bodyWeight === '600'
+      obj.bodyWeight === '400' || obj.bodyWeight === '600'
         ? obj.bodyWeight
-        : base.bodyWeight,
+        : obj.bodyWeight === '500'
+          ? '400'
+          : base.bodyWeight,
     bodyStyle: obj.bodyStyle === 'italic' ? 'italic' : 'normal',
     bodyScale: clampScale(obj.bodyScale, base.bodyScale),
   };
@@ -755,7 +763,29 @@ function sanitizeSiteConfig(raw: unknown, baseInput?: SiteConfig): SiteConfig {
     },
   ];
   const configuredFooterColumns = sanitizeFooterColumns(navRaw.footerColumns, []);
-  const hasConfiguredFooterLinks = configuredFooterColumns.some((column) => column.links.length > 0);
+  const normalizedFooterColumns =
+    configuredFooterColumns.length > 0
+      ? configuredFooterColumns
+      : [
+          {
+            id: 'col-explore',
+            heading: footerExploreHeading,
+            links: footerExploreLinks,
+          },
+          {
+            id: 'col-information',
+            heading: footerInfoHeading,
+            links: footerInfoLinks,
+          },
+        ];
+  const effectiveFooterExploreHeading =
+    normalizedFooterColumns[0]?.heading ?? footerExploreHeading;
+  const effectiveFooterInfoHeading =
+    normalizedFooterColumns[1]?.heading ?? footerInfoHeading;
+  const effectiveFooterExploreLinks =
+    normalizedFooterColumns[0]?.links ?? footerExploreLinks;
+  const effectiveFooterInfoLinks =
+    normalizedFooterColumns[1]?.links ?? footerInfoLinks;
 
   return {
     id: 'site-config',
@@ -807,16 +837,11 @@ function sanitizeSiteConfig(raw: unknown, baseInput?: SiteConfig): SiteConfig {
     },
     navigation: {
       headerLinks: sanitizeNavLinkArray(navRaw.headerLinks, base.navigation.headerLinks),
-      footerExploreHeading,
-      footerExploreLinks,
-      footerInfoHeading,
-      footerInfoLinks,
-      footerColumns:
-        hasConfiguredFooterLinks
-          ? configuredFooterColumns
-          : legacyFooterColumns.length > 0
-            ? legacyFooterColumns
-            : base.navigation.footerColumns,
+      footerExploreHeading: effectiveFooterExploreHeading,
+      footerExploreLinks: effectiveFooterExploreLinks,
+      footerInfoHeading: effectiveFooterInfoHeading,
+      footerInfoLinks: effectiveFooterInfoLinks,
+      footerColumns: normalizedFooterColumns,
     },
     social: {
       communityHeading: sanitizeLocalizedPair(

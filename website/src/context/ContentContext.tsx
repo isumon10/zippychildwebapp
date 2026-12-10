@@ -37,6 +37,12 @@ function localizedText(value: unknown, fallback = ''): LocalizedText {
   };
 }
 
+function normalizeNavHref(href: unknown): string {
+  if (typeof href !== 'string') return '';
+  const trimmed = href.trim();
+  return trimmed === '/catalog' ? '/books' : trimmed;
+}
+
 declare global {
   interface Window {
     __ZIPPY_INITIAL_CMS__?: {
@@ -98,7 +104,7 @@ function normalizeFooterColumns(value: unknown): SiteConfig['navigation']['foote
           if (!label.en && !label.bn) return [];
           return [{
             id: asText(item.id, `footer-${index}-${linkIndex}`),
-            href: item.href,
+            href: normalizeNavHref(item.href),
             label,
             ...(typeof item.visible === 'boolean' ? { visible: item.visible } : {}),
             ...(typeof item.openInNewTab === 'boolean'
@@ -139,8 +145,6 @@ function normalizeSiteConfig(cfg: SiteConfig): SiteConfig {
     isRecord(copy.hero) && isRecord(copy.sections) && isRecord(copy.pages);
   const youtube = social.youtube;
   const facebook = social.facebook;
-  const configuredFooterColumns = normalizeFooterColumns(navigation.footerColumns);
-  const hasConfiguredFooterLinks = configuredFooterColumns.some((column) => column.links.length > 0);
   const legacyFooterColumns = [
     {
       id: 'col-explore',
@@ -172,6 +176,25 @@ function normalizeSiteConfig(cfg: SiteConfig): SiteConfig {
     },
   ];
 
+  const normalizedFooterColumns = [
+    {
+      id: 'col-explore',
+      heading: localizedText(
+        navigation.footerExploreHeading,
+        DEFAULT_SITE_CONFIG.navigation.footerExploreHeading.en,
+      ),
+      links: legacyFooterColumns[0]?.links ?? [],
+    },
+    {
+      id: 'col-information',
+      heading: localizedText(
+        navigation.footerInfoHeading,
+        DEFAULT_SITE_CONFIG.navigation.footerInfoHeading.en,
+      ),
+      links: legacyFooterColumns[1]?.links ?? [],
+    },
+  ];
+
   return {
     ...DEFAULT_SITE_CONFIG,
     ...cfg,
@@ -198,7 +221,7 @@ function normalizeSiteConfig(cfg: SiteConfig): SiteConfig {
             if (typeof item.href !== 'string') return [];
             return [{
               id: asText(item.id, item.href),
-              href: item.href,
+              href: normalizeNavHref(item.href),
               label: localizedText(item.label),
               ...(typeof item.iconKey === 'string'
                 ? { iconKey: item.iconKey as SiteConfig['navigation']['headerLinks'][number]['iconKey'] }
@@ -220,11 +243,7 @@ function normalizeSiteConfig(cfg: SiteConfig): SiteConfig {
       footerInfoLinks: Array.isArray(navigation.footerInfoLinks)
         ? navigation.footerInfoLinks as SiteConfig['navigation']['footerInfoLinks']
         : DEFAULT_SITE_CONFIG.navigation.footerInfoLinks,
-      footerColumns: hasConfiguredFooterLinks
-        ? configuredFooterColumns
-        : legacyFooterColumns.length > 0
-          ? legacyFooterColumns
-          : DEFAULT_SITE_CONFIG.navigation.footerColumns,
+      footerColumns: normalizedFooterColumns,
     },
     social: {
       ...DEFAULT_SITE_CONFIG.social,
@@ -244,7 +263,25 @@ function normalizeSiteConfig(cfg: SiteConfig): SiteConfig {
       ...theme,
       light: { ...DEFAULT_SITE_CONFIG.theme.light, ...lightTheme },
       dark: { ...DEFAULT_SITE_CONFIG.theme.dark, ...darkTheme },
-      typography: { ...DEFAULT_SITE_CONFIG.theme.typography, ...typography },
+      typography: {
+        ...DEFAULT_SITE_CONFIG.theme.typography,
+        ...typography,
+        enDisplayFont:
+          typography.enDisplayFont === 'Fredoka'
+            ? 'Quicksand'
+            : (typography.enDisplayFont as SiteConfig['theme']['typography']['enDisplayFont'] | undefined)
+              || DEFAULT_SITE_CONFIG.theme.typography.enDisplayFont,
+        enBodyFont:
+          typography.enBodyFont === 'Inter'
+            ? 'Nunito'
+            : (typography.enBodyFont as SiteConfig['theme']['typography']['enBodyFont'] | undefined)
+              || DEFAULT_SITE_CONFIG.theme.typography.enBodyFont,
+        bodyWeight:
+          typography.bodyWeight === '500'
+            ? '400'
+            : (typography.bodyWeight as SiteConfig['theme']['typography']['bodyWeight'] | undefined)
+              || DEFAULT_SITE_CONFIG.theme.typography.bodyWeight,
+      },
     },
     copy: hasWebsiteCopy
       ? { ...DEFAULT_SITE_CONFIG.copy, ...copy } as SiteConfig['copy']

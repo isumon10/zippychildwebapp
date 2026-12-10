@@ -232,9 +232,9 @@ export function AdminLivePreviewModal({ open, onClose }: AdminLivePreviewModalPr
           )}
 
           {/* Configured Site Footer */}
-          <footer className="px-6 py-8 bg-[#331103] text-[#FAF7EE] mt-8">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="space-y-3">
+          <footer className="px-6 py-8 bg-[#FF5D1E] text-[#331103] mt-8">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+              <div className="space-y-3 md:col-span-5">
                 <div className="flex items-center gap-2.5">
                   {config.branding.footerLogoUrl ? (
                     <img
@@ -257,8 +257,8 @@ export function AdminLivePreviewModal({ open, onClose }: AdminLivePreviewModalPr
                 )}
               </div>
 
-              {config.navigation.footerColumns.map((col) => (
-                <div key={col.id} className="space-y-2">
+              {config.navigation.footerColumns.slice(0, 2).map((col, index) => (
+                <div key={col.id} className={`space-y-2 ${index === 0 ? 'md:col-span-2' : 'md:col-span-2'}`}>
                   <div className="text-xs font-bold uppercase tracking-wider opacity-80">
                     {col.heading[lang] || col.heading.en}
                   </div>
@@ -282,6 +282,19 @@ export function AdminLivePreviewModal({ open, onClose }: AdminLivePreviewModalPr
                   </div>
                 </div>
               ))}
+              <div className="space-y-2 md:col-span-3">
+                <div className="text-xs font-bold uppercase tracking-wider opacity-80">
+                  {config.social.communityHeading?.[lang] || config.social.communityHeading?.en || 'Watch & Follow'}
+                </div>
+                <div className="flex flex-col gap-1.5 text-xs opacity-90">
+                  {Boolean(config.social.youtube) && (
+                    <span>YouTube Channel</span>
+                  )}
+                  {Boolean(config.social.facebook) && (
+                    <span>Facebook Page</span>
+                  )}
+                </div>
+              </div>
             </div>
           </footer>
         </div>

@@ -69,6 +69,68 @@ const DEFAULT_CMS_SITE_CONFIG: ServerSiteConfig = {
       bn: 'জিপি — অ্যাডমিন ড্যাশবোর্ড ও সাইট ম্যানেজার',
     },
   },
+  navigation: {
+    footerExploreHeading: { en: 'Explore', bn: 'ঘুরে দেখুন' },
+    footerInfoHeading: { en: 'Information', bn: 'তথ্য ও সহায়তা' },
+    footerExploreLinks: [
+      { id: 'f-exp-home', label: { en: 'Home', bn: 'হোম' }, href: '/', visible: true },
+      { id: 'f-exp-books', label: { en: 'Storybooks', bn: 'গল্পের বই' }, href: '/books', visible: true },
+      { id: 'f-exp-series', label: { en: 'Story Series', bn: 'গল্পের সিরিজ' }, href: '/series', visible: true },
+      { id: 'f-exp-blog', label: { en: 'Articles', bn: 'পড়ার কথা' }, href: '/blog', visible: true },
+    ],
+    footerInfoLinks: [
+      { id: 'f-info-about', label: { en: 'About Zippy', bn: 'আমাদের সম্পর্কে' }, href: '/about', visible: true },
+      { id: 'f-info-privacy', label: { en: 'Privacy Policy', bn: 'গোপনীয়তা নীতি' }, href: '/privacy', visible: true },
+      { id: 'f-info-terms', label: { en: 'Terms of Use', bn: 'ব্যবহারের শর্তাবলি' }, href: '/terms', visible: true },
+      { id: 'f-info-contact', label: { en: 'Contact', bn: 'যোগাযোগ' }, href: '/contact', visible: true },
+    ],
+    footerColumns: [
+      {
+        id: 'col-explore',
+        heading: { en: 'Explore', bn: 'ঘুরে দেখুন' },
+        links: [
+          { id: 'f-exp-home', label: { en: 'Home', bn: 'হোম' }, href: '/', visible: true },
+          { id: 'f-exp-books', label: { en: 'Storybooks', bn: 'গল্পের বই' }, href: '/books', visible: true },
+          { id: 'f-exp-series', label: { en: 'Story Series', bn: 'গল্পের সিরিজ' }, href: '/series', visible: true },
+          { id: 'f-exp-blog', label: { en: 'Articles', bn: 'পড়ার কথা' }, href: '/blog', visible: true },
+        ],
+      },
+      {
+        id: 'col-information',
+        heading: { en: 'Information', bn: 'তথ্য ও সহায়তা' },
+        links: [
+          { id: 'f-info-about', label: { en: 'About Zippy', bn: 'আমাদের সম্পর্কে' }, href: '/about', visible: true },
+          { id: 'f-info-privacy', label: { en: 'Privacy Policy', bn: 'গোপনীয়তা নীতি' }, href: '/privacy', visible: true },
+          { id: 'f-info-terms', label: { en: 'Terms of Use', bn: 'ব্যবহারের শর্তাবলি' }, href: '/terms', visible: true },
+          { id: 'f-info-contact', label: { en: 'Contact', bn: 'যোগাযোগ' }, href: '/contact', visible: true },
+        ],
+      },
+    ],
+  },
+  social: {
+    communityHeading: { en: 'Watch & Follow', bn: 'দেখুন ও অনুসরণ করুন' },
+    youtube: {
+      label: { en: 'YouTube Channel', bn: 'ইউটিউব চ্যানেল' },
+      url: 'https://www.youtube.com/@zippystorybooks',
+      enabled: true,
+    },
+    facebook: {
+      label: { en: 'Facebook Page', bn: 'ফেসবুক পেজ' },
+      url: 'https://www.facebook.com/zippystorybooks',
+      enabled: true,
+    },
+  },
+  copy: {
+    footer: {
+      tagline: {
+        en: 'Picture storybooks for children in Bangla and English. Read together, explore the illustrations, or listen to stories in a human voice.',
+        bn: 'বাংলা ও ইংরেজিতে শিশুদের জন্য ছবির গল্পের বই। একসাথে পড়ুন, ছবি দেখুন, বা মানুষের কণ্ঠে গল্প শুনুন।',
+      },
+      ctaStorybooks: { en: 'Explore Storybooks', bn: 'গল্পের বই দেখুন' },
+      ctaArticles: { en: 'Read Articles', bn: 'পড়ার কথা পড়ুন' },
+      copyright: { en: '© 2026 Zippy. All rights reserved.', bn: '© ২০২৬ জিপি। সর্বস্বত্ব সংরক্ষিত।' },
+    },
+  },
 };
 
 const ALLOWED_IMAGE_MIME: Record<string, { ext: string; mime: string }> = {
@@ -114,6 +176,71 @@ function normalizeLocalizedText(
   };
 }
 
+function normalizeFooterNavigation(
+  rawNavigation: Record<string, unknown>,
+): Record<string, unknown> {
+  const exploreLinks = rawNavigation.footerExploreLinks;
+  const infoLinks = rawNavigation.footerInfoLinks;
+  const configuredColumns = rawNavigation.footerColumns;
+  const columns = Array.isArray(configuredColumns)
+    ? configuredColumns.filter(
+        (column): column is Record<string, unknown> =>
+          Boolean(column && typeof column === 'object')
+      )
+    : [];
+  const firstColumn =
+    columns[0] && typeof columns[0] === 'object'
+      ? columns[0] as Record<string, unknown>
+      : null;
+  const secondColumn =
+    columns[1] && typeof columns[1] === 'object'
+      ? columns[1] as Record<string, unknown>
+      : null;
+  const normalizedExploreLinks =
+    firstColumn && Array.isArray(firstColumn.links)
+      ? firstColumn.links
+      : Array.isArray(exploreLinks)
+        ? exploreLinks
+        : [];
+  const normalizedInfoLinks =
+    secondColumn && Array.isArray(secondColumn.links)
+      ? secondColumn.links
+      : Array.isArray(infoLinks)
+        ? infoLinks
+        : [];
+  const footerExploreHeading = normalizeLocalizedText(
+    firstColumn?.heading ?? rawNavigation.footerExploreHeading,
+    { en: 'Explore', bn: 'অন্বেষণ করুন' },
+  );
+  const footerInfoHeading = normalizeLocalizedText(
+    secondColumn?.heading ?? rawNavigation.footerInfoHeading,
+    { en: 'Information', bn: 'তথ্য ও নীতিমালা' },
+  );
+  const normalizedColumns =
+    columns.length > 0
+      ? columns
+      : [
+          {
+            id: 'col-explore',
+            heading: footerExploreHeading,
+            links: normalizedExploreLinks,
+          },
+          {
+            id: 'col-information',
+            heading: footerInfoHeading,
+            links: normalizedInfoLinks,
+          },
+        ];
+  return {
+    ...rawNavigation,
+    footerExploreHeading,
+    footerInfoHeading,
+    footerExploreLinks: normalizedExploreLinks,
+    footerInfoLinks: normalizedInfoLinks,
+    footerColumns: normalizedColumns,
+  };
+}
+
 function normalizeServerSiteConfig(
   raw: unknown,
   status: 'draft' | 'published',
@@ -124,6 +251,12 @@ function normalizeServerSiteConfig(
     input.branding && typeof input.branding === 'object'
       ? (input.branding as Record<string, unknown>)
       : {};
+  const rawNavigation =
+    input.navigation && typeof input.navigation === 'object'
+      ? (input.navigation as Record<string, unknown>)
+      : fallback.navigation && typeof fallback.navigation === 'object'
+        ? (fallback.navigation as Record<string, unknown>)
+        : {};
 
   return {
     ...fallback,
@@ -171,6 +304,7 @@ function normalizeServerSiteConfig(
         fallback.branding.browserTitle,
       ),
     },
+    navigation: normalizeFooterNavigation(rawNavigation),
   };
 }
 

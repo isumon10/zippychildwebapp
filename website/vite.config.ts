@@ -72,7 +72,7 @@ export default defineConfig(() => {
             },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-              handler: 'StaleWhileRevalidate',
+              handler: 'NetworkFirst',
               options: {
                 cacheName: 'zippy-google-fonts-css',
                 expiration: {maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365},

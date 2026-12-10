@@ -4,7 +4,12 @@ import App from './App.tsx';
 import './index.css';
 
 if ('serviceWorker' in navigator) {
-  registerSW({immediate: true});
+  registerSW({
+    immediate: true,
+    onNeedRefresh() {
+      window.location.reload();
+    },
+  });
 }
 
 createRoot(document.getElementById('root')!).render(<App />);

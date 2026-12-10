@@ -31,7 +31,7 @@ export interface ThemePalette {
 
 export interface TypographyConfig {
   bnFont: 'Anek Bangla' | 'Baloo Da 2' | 'Hind Siliguri' | 'Noto Sans Bengali';
-  enDisplayFont: 'Fredoka' | 'Poppins' | 'Quicksand';
+  enDisplayFont: 'Quicksand' | 'Nunito' | 'Poppins' | 'Inter';
   enBodyFont: 'Nunito' | 'Quicksand' | 'Poppins';
   headingWeight: 600 | 700 | 800;
   bodyWeight: 400 | 500 | 600;
@@ -155,10 +155,10 @@ export const DEFAULT_DARK_PALETTE: ThemePalette = {
 
 export const DEFAULT_TYPOGRAPHY: TypographyConfig = {
   bnFont: 'Anek Bangla',
-  enDisplayFont: 'Fredoka',
+  enDisplayFont: 'Quicksand',
   enBodyFont: 'Nunito',
   headingWeight: 700,
-  bodyWeight: 500,
+  bodyWeight: 400,
   fontStyle: 'normal',
   scale: 1,
 };
@@ -244,36 +244,38 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       { id: 'nav-blog', label: { en: 'Articles', bn: 'আর্টিকেল' }, href: '/blog', visible: true },
       { id: 'nav-about', label: { en: 'About', bn: 'আমাদের সম্পর্কে' }, href: '/about', visible: true },
     ],
-    footerExploreHeading: { en: 'Explore', bn: 'অন্বেষণ করুন' },
-    footerInfoHeading: { en: 'Legal & Info', bn: 'তথ্য ও নীতিমালা' },
+    footerExploreHeading: { en: 'Explore', bn: 'ঘুরে দেখুন' },
+    footerInfoHeading: { en: 'Information', bn: 'তথ্য ও সহায়তা' },
     footerExploreLinks: [
-      { id: 'f-exp-1', label: { en: 'All Stories', bn: 'সব গল্প' }, href: '/catalog', visible: true },
-      { id: 'f-exp-2', label: { en: 'Series', bn: 'সিরিজ' }, href: '/series', visible: true },
-      { id: 'f-exp-3', label: { en: 'Articles', bn: 'আর্টিকেল' }, href: '/blog', visible: true },
+      { id: 'f-exp-home', label: { en: 'Home', bn: 'হোম' }, href: '/', visible: true },
+      { id: 'f-exp-books', label: { en: 'Storybooks', bn: 'গল্পের বই' }, href: '/books', visible: true },
+      { id: 'f-exp-series', label: { en: 'Story Series', bn: 'গল্পের সিরিজ' }, href: '/series', visible: true },
+      { id: 'f-exp-blog', label: { en: 'Articles', bn: 'পড়ার কথা' }, href: '/blog', visible: true },
     ],
     footerInfoLinks: [
-      { id: 'f-info-1', label: { en: 'About Us', bn: 'আমাদের সম্পর্কে' }, href: '/about', visible: true },
-      { id: 'f-info-2', label: { en: 'Privacy Policy', bn: 'গোপনীয়তা নীতি' }, href: '/privacy-policy', visible: true },
-      { id: 'f-info-3', label: { en: 'Terms of Use', bn: 'ব্যবহারের শর্তাবলী' }, href: '/terms-of-use', visible: true },
+      { id: 'f-info-about', label: { en: 'About Zippy', bn: 'আমাদের সম্পর্কে' }, href: '/about', visible: true },
+      { id: 'f-info-privacy', label: { en: 'Privacy Policy', bn: 'গোপনীয়তা নীতি' }, href: '/privacy', visible: true },
+      { id: 'f-info-terms', label: { en: 'Terms of Use', bn: 'ব্যবহারের শর্তাবলি' }, href: '/terms', visible: true },
       { id: 'f-info-4', label: { en: 'Contact', bn: 'যোগাযোগ' }, href: '/contact', visible: true },
     ],
     footerColumns: [
       {
         id: 'col-explore',
-        heading: { en: 'Explore', bn: 'অন্বেষণ করুন' },
+        heading: { en: 'Explore', bn: 'ঘুরে দেখুন' },
         links: [
-          { id: 'f-exp-1', label: { en: 'All Stories', bn: 'সব গল্প' }, href: '/catalog', visible: true },
-          { id: 'f-exp-2', label: { en: 'Series', bn: 'সিরিজ' }, href: '/series', visible: true },
-          { id: 'f-exp-3', label: { en: 'Articles', bn: 'আর্টিকেল' }, href: '/blog', visible: true },
+          { id: 'f-exp-home', label: { en: 'Home', bn: 'হোম' }, href: '/', visible: true },
+          { id: 'f-exp-books', label: { en: 'Storybooks', bn: 'গল্পের বই' }, href: '/books', visible: true },
+          { id: 'f-exp-series', label: { en: 'Story Series', bn: 'গল্পের সিরিজ' }, href: '/series', visible: true },
+          { id: 'f-exp-blog', label: { en: 'Articles', bn: 'পড়ার কথা' }, href: '/blog', visible: true },
         ],
       },
       {
         id: 'col-legal',
-        heading: { en: 'Legal & Info', bn: 'তথ্য ও নীতিমালা' },
+        heading: { en: 'Information', bn: 'তথ্য ও সহায়তা' },
         links: [
-          { id: 'f-info-1', label: { en: 'About Us', bn: 'আমাদের সম্পর্কে' }, href: '/about', visible: true },
-          { id: 'f-info-2', label: { en: 'Privacy Policy', bn: 'গোপনীয়তা নীতি' }, href: '/privacy-policy', visible: true },
-          { id: 'f-info-3', label: { en: 'Terms of Use', bn: 'ব্যবহারের শর্তাবলী' }, href: '/terms-of-use', visible: true },
+          { id: 'f-info-about', label: { en: 'About Zippy', bn: 'আমাদের সম্পর্কে' }, href: '/about', visible: true },
+          { id: 'f-info-privacy', label: { en: 'Privacy Policy', bn: 'গোপনীয়তা নীতি' }, href: '/privacy', visible: true },
+          { id: 'f-info-terms', label: { en: 'Terms of Use', bn: 'ব্যবহারের শর্তাবলি' }, href: '/terms', visible: true },
           { id: 'f-info-4', label: { en: 'Contact', bn: 'যোগাযোগ' }, href: '/contact', visible: true },
         ],
       },
@@ -285,7 +287,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     typography: DEFAULT_TYPOGRAPHY,
   },
   social: {
-    communityHeading: { en: 'Connect', bn: 'যুক্ত থাকুন' },
+    communityHeading: { en: 'Watch & Follow', bn: 'দেখুন ও অনুসরণ করুন' },
     officialEmail: '',
     youtube: '',
     facebook: '',

@@ -114,7 +114,9 @@
   button,
   [role="button"],
   .zippy-btn,
-  .zippy-nav {
+  .zippy-nav,
+  nav,
+  nav a {
     font-family: var(--font-display-en);
     font-weight: 500;
     letter-spacing: 0.008em;

@@ -55,6 +55,9 @@ export function AdminFooterPagesTab({
       navigation: {
         ...prev.navigation,
         footerExploreLinks: next,
+        footerColumns: prev.navigation.footerColumns.map((column, index) =>
+          index === 0 ? { ...column, links: next } : column,
+        ),
       },
     }));
   };
@@ -65,6 +68,9 @@ export function AdminFooterPagesTab({
       navigation: {
         ...prev.navigation,
         footerInfoLinks: next,
+        footerColumns: prev.navigation.footerColumns.map((column, index) =>
+          index === 1 ? { ...column, links: next } : column,
+        ),
       },
     }));
   };

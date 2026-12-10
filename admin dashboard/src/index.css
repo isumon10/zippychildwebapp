@@ -16,10 +16,10 @@
   --zippy-footer-text: #FAF7EE;
 
   --zippy-font-bn: 'Anek Bangla', 'Noto Sans Bengali', sans-serif;
-  --zippy-font-en-display: 'Fredoka', 'Poppins', sans-serif;
-  --zippy-font-en-body: 'Nunito', 'Quicksand', sans-serif;
+  --zippy-font-en-display: 'Quicksand', 'Nunito', system-ui, sans-serif;
+  --zippy-font-en-body: 'Nunito', 'Quicksand', system-ui, sans-serif;
   --zippy-heading-weight: 700;
-  --zippy-body-weight: 500;
+  --zippy-body-weight: 400;
   --zippy-font-scale: 1;
 }
 
@@ -48,7 +48,9 @@
     background-color: var(--zippy-page-bg);
     color: var(--zippy-text);
     font-family: var(--zippy-font-en-body), var(--zippy-font-bn);
+    font-size: 1rem;
     font-weight: var(--zippy-body-weight);
+    line-height: 1.6;
     transition: background-color 180ms ease, color 180ms ease;
   }
 
@@ -59,6 +61,36 @@
   h1, h2, h3, h4, .font-display {
     font-family: var(--zippy-font-en-display), var(--zippy-font-bn);
     font-weight: var(--zippy-heading-weight);
+  }
+
+  h1 {
+    font-size: 1.875rem;
+    line-height: 1.25;
+  }
+
+  @media (min-width: 640px) {
+    h1 {
+      font-size: 2.25rem;
+    }
+  }
+
+  h3, h4, h5, h6 {
+    font-weight: 600;
+  }
+
+  button,
+  [role="button"],
+  nav,
+  nav a,
+  .font-display {
+    font-family: var(--zippy-font-en-display), var(--zippy-font-bn);
+  }
+
+  button,
+  [role="button"],
+  nav,
+  nav a {
+    font-weight: 500;
   }
 
   html[data-lang="bn"] h1,

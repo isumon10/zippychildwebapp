@@ -695,9 +695,10 @@ export function AdminSiteCustomizerTab() {
               }
               className="w-full px-3 py-2 rounded-xl text-sm border border-[var(--zippy-border)] bg-[var(--zippy-page-bg)]"
             >
-              <option value="Fredoka">Fredoka</option>
-              <option value="Poppins">Poppins</option>
               <option value="Quicksand">Quicksand</option>
+              <option value="Nunito">Nunito</option>
+              <option value="Poppins">Poppins</option>
+              <option value="Inter">Inter</option>
             </select>
           </div>
           <div>

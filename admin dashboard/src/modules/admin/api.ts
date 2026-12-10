@@ -30,6 +30,38 @@ function safeWriteJson<T>(key: string, value: T): void {
 
 export function mergeSiteConfig(partial?: Partial<SiteConfig> | null): SiteConfig {
   if (!partial) return structuredClone(DEFAULT_SITE_CONFIG);
+  const configuredColumns = partial.navigation?.footerColumns?.filter(
+    (column) => column.links.length > 0
+  );
+  const footerExploreLinks =
+    configuredColumns?.[0]?.links
+    ?? partial.navigation?.footerExploreLinks
+    ?? DEFAULT_SITE_CONFIG.navigation.footerExploreLinks;
+  const footerInfoLinks =
+    configuredColumns?.[1]?.links
+    ?? partial.navigation?.footerInfoLinks
+    ?? DEFAULT_SITE_CONFIG.navigation.footerInfoLinks;
+  const footerColumns =
+    configuredColumns?.length
+      ? configuredColumns
+      : [
+          {
+            ...DEFAULT_SITE_CONFIG.navigation.footerColumns[0],
+            links: footerExploreLinks,
+            heading:
+              configuredColumns?.[0]?.heading
+              ?? partial.navigation?.footerExploreHeading
+              ?? DEFAULT_SITE_CONFIG.navigation.footerExploreHeading,
+          },
+          {
+            ...DEFAULT_SITE_CONFIG.navigation.footerColumns[1],
+            links: footerInfoLinks,
+            heading:
+              configuredColumns?.[1]?.heading
+              ?? partial.navigation?.footerInfoHeading
+              ?? DEFAULT_SITE_CONFIG.navigation.footerInfoHeading,
+          },
+        ];
   return {
     ...structuredClone(DEFAULT_SITE_CONFIG),
     ...partial,
@@ -53,18 +85,17 @@ export function mergeSiteConfig(partial?: Partial<SiteConfig> | null): SiteConfi
       ...DEFAULT_SITE_CONFIG.navigation,
       ...(partial.navigation || {}),
       headerLinks: partial.navigation?.headerLinks ?? DEFAULT_SITE_CONFIG.navigation.headerLinks,
-      footerExploreLinks:
-        partial.navigation?.footerExploreLinks?.length
-          ? partial.navigation.footerExploreLinks
-          : DEFAULT_SITE_CONFIG.navigation.footerExploreLinks,
-      footerInfoLinks:
-        partial.navigation?.footerInfoLinks?.length
-          ? partial.navigation.footerInfoLinks
-          : DEFAULT_SITE_CONFIG.navigation.footerInfoLinks,
-      footerColumns:
-        partial.navigation?.footerColumns?.some((column) => column.links.length > 0)
-          ? partial.navigation.footerColumns
-          : DEFAULT_SITE_CONFIG.navigation.footerColumns,
+      footerExploreHeading:
+        footerColumns[0]?.heading
+        ?? partial.navigation?.footerExploreHeading
+        ?? DEFAULT_SITE_CONFIG.navigation.footerExploreHeading,
+      footerInfoHeading:
+        footerColumns[1]?.heading
+        ?? partial.navigation?.footerInfoHeading
+        ?? DEFAULT_SITE_CONFIG.navigation.footerInfoHeading,
+      footerExploreLinks,
+      footerInfoLinks,
+      footerColumns,
     },
     theme: {
       light: {

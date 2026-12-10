@@ -33,7 +33,7 @@ function AppShell() {
     if (pathname === '/' || pathname === '') {
       return <HomePage />;
     }
-    if (pathname === '/books') {
+    if (pathname === '/books' || pathname === '/catalog') {
       return <CatalogPage />;
     }
     if (pathname.startsWith('/books/')) {
