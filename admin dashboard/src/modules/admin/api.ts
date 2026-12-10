@@ -30,6 +30,23 @@ function safeWriteJson<T>(key: string, value: T): void {
 
 export function mergeSiteConfig(partial?: Partial<SiteConfig> | null): SiteConfig {
   if (!partial) return structuredClone(DEFAULT_SITE_CONFIG);
+  const savedTypography = partial.theme?.typography;
+  const typography = {
+    ...DEFAULT_SITE_CONFIG.theme.typography,
+    ...savedTypography,
+    enDisplayFont:
+      String(savedTypography?.enDisplayFont) === 'Fredoka'
+        ? 'Quicksand'
+        : savedTypography?.enDisplayFont ?? DEFAULT_SITE_CONFIG.theme.typography.enDisplayFont,
+    enBodyFont:
+      String(savedTypography?.enBodyFont) === 'Inter'
+        ? 'Nunito'
+        : savedTypography?.enBodyFont ?? DEFAULT_SITE_CONFIG.theme.typography.enBodyFont,
+    bodyWeight:
+      String(savedTypography?.bodyWeight) === '500'
+        ? 400
+        : savedTypography?.bodyWeight ?? DEFAULT_SITE_CONFIG.theme.typography.bodyWeight,
+  };
   const configuredColumns = partial.navigation?.footerColumns?.filter(
     (column) => column.links.length > 0
   );
@@ -107,8 +124,7 @@ export function mergeSiteConfig(partial?: Partial<SiteConfig> | null): SiteConfi
         ...(partial.theme?.dark || {}),
       },
       typography: {
-        ...DEFAULT_SITE_CONFIG.theme.typography,
-        ...(partial.theme?.typography || {}),
+        ...typography,
       },
     },
     social: {

@@ -1,6 +1,12 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme inline {
+  --font-display: var(--zippy-font-en-display);
+  --font-sans: var(--zippy-font-en-body);
+  --font-bangla: var(--zippy-font-bn);
+}
+
 :root {
   --zippy-primary: #FF5D1E;
   --zippy-primary-hover: #E64D10;
@@ -58,7 +64,7 @@
     font-family: var(--zippy-font-bn), var(--zippy-font-en-body);
   }
 
-  h1, h2, h3, h4, .font-display {
+  h1, h2, h3, h4, h5, h6, .font-display {
     font-family: var(--zippy-font-en-display), var(--zippy-font-bn);
     font-weight: var(--zippy-heading-weight);
   }
@@ -80,6 +86,8 @@
 
   button,
   [role="button"],
+  .zippy-btn,
+  .zippy-nav,
   nav,
   nav a,
   .font-display {
@@ -88,6 +96,8 @@
 
   button,
   [role="button"],
+  .zippy-btn,
+  .zippy-nav,
   nav,
   nav a {
     font-weight: 500;
@@ -97,6 +107,8 @@
   html[data-lang="bn"] h2,
   html[data-lang="bn"] h3,
   html[data-lang="bn"] h4,
+  html[data-lang="bn"] h5,
+  html[data-lang="bn"] h6,
   html[data-lang="bn"] .font-display {
     font-family: var(--zippy-font-bn), var(--zippy-font-en-display);
   }

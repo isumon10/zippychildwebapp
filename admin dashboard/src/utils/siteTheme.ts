@@ -38,11 +38,11 @@ export function applySiteThemeAndHead(
   );
   root.style.setProperty(
     '--zippy-font-en-display',
-    `'${typo.enDisplayFont}', 'Nunito', 'Quicksand', system-ui, sans-serif`,
+    `'${typo.enDisplayFont}', 'Nunito', system-ui, sans-serif`,
   );
   root.style.setProperty(
     '--zippy-font-en-body',
-    `'${typo.enBodyFont}', 'Nunito', 'Quicksand', sans-serif`,
+    `'${typo.enBodyFont}', 'Quicksand', system-ui, sans-serif`,
   );
   root.style.setProperty('--zippy-heading-weight', String(typo.headingWeight));
   root.style.setProperty('--zippy-body-weight', String(typo.bodyWeight));
