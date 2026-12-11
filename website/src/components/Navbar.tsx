@@ -4,6 +4,7 @@ import {
   Bookmark,
   ChevronDown,
   Compass,
+  ClipboardList,
   FileText,
   Home,
   Layers,
@@ -28,6 +29,7 @@ function getNavIcon(link: SiteNavLink) {
   if (link.iconKey === 'books' || link.href.startsWith('/books')) return BookOpen;
   if (link.iconKey === 'series' || link.href.startsWith('/series')) return Layers;
   if (link.iconKey === 'blog' || link.href.startsWith('/blog')) return FileText;
+  if (link.iconKey === 'activity' || link.href.startsWith('/activity-sheets')) return ClipboardList;
   return Compass;
 }
 
@@ -90,12 +92,14 @@ export function Navbar() {
     navigate('/my-shelf');
   };
 
-  const navLinks = effectiveSiteConfig.navigation.headerLinks.map((link) => ({
+  const navLinks = effectiveSiteConfig.navigation.headerLinks
+    .filter((link) => link.visible !== false)
+    .map((link) => ({
     ...link,
     labelText: link.label[language] || link.label.en || link.href,
     icon: getNavIcon(link),
     external: isExternalUrl(link.href),
-  }));
+    }));
   const booksMenuLabel =
     navLinks.find((l) => l.href === '/books')?.labelText ||
     (language === 'bn' ? 'গল্পের বই' : 'Explore Books');

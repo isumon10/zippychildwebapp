@@ -35,14 +35,20 @@ import {
 } from './server/contentStore.ts';
 import {
   deleteContent,
+  deleteActivitySheet,
+  getActivitySheet,
   getContentById,
   getContentBySlug,
   getSiteConfig,
+  listActivitySheets,
   listContent,
   saveSiteConfig,
   SupabaseStoreError,
+  upsertActivitySheet,
   upsertContent,
   uploadToSupabaseStorage,
+  type ActivitySheetInput,
+  type ActivitySheetRecord,
 } from './server/supabaseStore.ts';
 
 const PORT = Number(process.env.PORT) || 5000;
@@ -359,6 +365,98 @@ function normalizeContentMutation(
           ? existing.status
           : 'draft';
   return { ...existing, ...content, status };
+}
+
+function normalizeActivitySheetText(
+  value: unknown,
+  existing: { en: string; bn: string } = { en: '', bn: '' },
+): { en: string; bn: string } {
+  if (typeof value === 'string') return { en: value, bn: value };
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return existing;
+  const record = value as Record<string, unknown>;
+  return {
+    en: typeof record.en === 'string' ? record.en : existing.en,
+    bn: typeof record.bn === 'string' ? record.bn : existing.bn,
+  };
+}
+
+function normalizeActivitySheetMutation(
+  input: unknown,
+  existing?: ActivitySheetRecord | null,
+): { value?: ActivitySheetInput; error?: string } {
+  const body = input && typeof input === 'object' && !Array.isArray(input)
+    ? input as Record<string, unknown>
+    : {};
+  const isLocalizedTextInput = (value: unknown) =>
+    typeof value === 'string' ||
+    (value !== null &&
+      typeof value === 'object' &&
+      !Array.isArray(value) &&
+      ['en', 'bn'].every((key) => {
+        const field = (value as Record<string, unknown>)[key];
+        return field === undefined || typeof field === 'string';
+      }));
+  if (body.title !== undefined && !isLocalizedTextInput(body.title)) {
+    return { error: 'Title must be a string or an English/Bangla text object.' };
+  }
+  if (body.description !== undefined && !isLocalizedTextInput(body.description)) {
+    return { error: 'Description must be a string or an English/Bangla text object.' };
+  }
+  if (body.subject !== undefined && typeof body.subject !== 'string') {
+    return { error: 'Subject must be a string.' };
+  }
+  if (body.age_group !== undefined && body.age_group !== null && typeof body.age_group !== 'string') {
+    return { error: 'Age group must be a string or null.' };
+  }
+  if (
+    (body.thumbnail_url !== undefined && body.thumbnail_url !== null && typeof body.thumbnail_url !== 'string') ||
+    (body.pdf_url !== undefined && body.pdf_url !== null && typeof body.pdf_url !== 'string')
+  ) {
+    return { error: 'File URLs must be strings or null.' };
+  }
+  const title = normalizeActivitySheetText(body.title, existing?.title);
+  const description = normalizeActivitySheetText(body.description, existing?.description);
+  const subject = typeof body.subject === 'string' ? body.subject.trim() : existing?.subject || '';
+  const status = body.status ?? existing?.status ?? 'draft';
+  const ageGroup = body.age_group === undefined
+    ? existing?.age_group ?? null
+    : typeof body.age_group === 'string'
+      ? body.age_group.trim() || null
+      : null;
+  const thumbnailUrl = body.thumbnail_url === undefined
+    ? existing?.thumbnail_url ?? null
+    : typeof body.thumbnail_url === 'string'
+      ? body.thumbnail_url.trim() || null
+      : null;
+  const pdfUrl = body.pdf_url === undefined
+    ? existing?.pdf_url ?? null
+    : typeof body.pdf_url === 'string'
+      ? body.pdf_url.trim() || null
+      : null;
+
+  if (!title.en.trim() && !title.bn.trim()) {
+    return { error: 'At least one English or Bangla title is required.' };
+  }
+  if (!subject) return { error: 'A subject is required.' };
+  if (status !== 'draft' && status !== 'published') {
+    return { error: 'Status must be draft or published.' };
+  }
+  if (status === 'published' && !pdfUrl) {
+    return { error: 'A PDF file is required before publishing an activity sheet.' };
+  }
+
+  return {
+    value: {
+      ...(existing ? { id: existing.id } : {}),
+      title,
+      subject,
+      age_group: ageGroup,
+      description,
+      thumbnail_url: thumbnailUrl,
+      pdf_url: pdfUrl,
+      status,
+    },
+  };
 }
 
 async function startServer() {
@@ -687,6 +785,87 @@ async function startServer() {
       handleRouteError(res, err);
     }
   });
+
+  app.get('/api/activity-sheets', async (req, res) => {
+    try {
+      const subject = typeof req.query.subject === 'string' ? req.query.subject.trim() : undefined;
+      res.json({ activitySheets: await listActivitySheets(subject || undefined, true) });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  app.get('/api/admin/activity-sheets', requireAdminAuth, requireContentEditor, async (_req, res) => {
+    try {
+      res.json({ activitySheets: await listActivitySheets() });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  app.post(
+    '/api/admin/activity-sheets',
+    verifyMutationOrigin,
+    requireAdminAuth,
+    requireContentEditor,
+    async (req, res) => {
+      try {
+        const normalized = normalizeActivitySheetMutation(req.body);
+        if (!normalized.value) {
+          res.status(400).json({ code: 'INVALID_ACTIVITY_SHEET', message: normalized.error });
+          return;
+        }
+        const activitySheet = await upsertActivitySheet(normalized.value);
+        res.status(201).json({ activitySheet });
+      } catch (err) {
+        handleRouteError(res, err);
+      }
+    },
+  );
+
+  app.put(
+    '/api/admin/activity-sheets/:id',
+    verifyMutationOrigin,
+    requireAdminAuth,
+    requireContentEditor,
+    async (req, res) => {
+      try {
+        const existing = await getActivitySheet(String(req.params.id || ''));
+        if (!existing) {
+          res.status(404).json({ code: 'NOT_FOUND', message: 'Activity sheet not found.' });
+          return;
+        }
+        const normalized = normalizeActivitySheetMutation(req.body, existing);
+        if (!normalized.value) {
+          res.status(400).json({ code: 'INVALID_ACTIVITY_SHEET', message: normalized.error });
+          return;
+        }
+        const activitySheet = await upsertActivitySheet(normalized.value);
+        res.json({ activitySheet });
+      } catch (err) {
+        handleRouteError(res, err);
+      }
+    },
+  );
+
+  app.delete(
+    '/api/admin/activity-sheets/:id',
+    verifyMutationOrigin,
+    requireAdminAuth,
+    requireContentEditor,
+    async (req, res) => {
+      try {
+        const deleted = await deleteActivitySheet(String(req.params.id || ''));
+        if (!deleted) {
+          res.status(404).json({ code: 'NOT_FOUND', message: 'Activity sheet not found.' });
+          return;
+        }
+        res.json({ ok: true });
+      } catch (err) {
+        handleRouteError(res, err);
+      }
+    },
+  );
 
   app.get('/api/cms/pages/:slug', async (req, res) => {
     try {

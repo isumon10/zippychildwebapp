@@ -13,6 +13,7 @@ export const ADMIN_TRANSLATIONS: Record<
       overview: string;
       analytics: string;
       books: string;
+      activitySheets: string;
       series: string;
       articles: string;
       reviewQueue: string;
@@ -61,6 +62,7 @@ export const ADMIN_TRANSLATIONS: Record<
       overview: 'Overview',
       analytics: 'Analytics',
       books: 'Books',
+      activitySheets: 'Activity Sheets',
       series: 'Series',
       articles: 'Articles',
       reviewQueue: 'Review Queue',
@@ -108,6 +110,7 @@ export const ADMIN_TRANSLATIONS: Record<
       overview: 'ওভারভিউ',
       analytics: 'অ্যানালিটিক্স',
       books: 'বই সমূহ',
+      activitySheets: 'Activity Sheets',
       series: 'সিরিজ',
       articles: 'আর্টিকেল',
       reviewQueue: 'রিভিউ কিউ',

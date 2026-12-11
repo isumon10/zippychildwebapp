@@ -9,6 +9,7 @@ export type AdminTabKey =
   | 'overview'
   | 'analytics'
   | 'books'
+  | 'activity_sheets'
   | 'series'
   | 'articles'
   | 'review_queue'
@@ -50,6 +51,7 @@ export const ADMIN_TAB_ROUTES: Record<AdminTabKey, string> = {
   overview: '/overview',
   analytics: '/analytics',
   books: '/books',
+  activity_sheets: '/activity-sheets',
   series: '/series',
   articles: '/articles',
   review_queue: '/review-queue',
@@ -258,6 +260,8 @@ export function canAccessTab(role: AdminRole, tab: AdminTabKey): boolean {
     case 'series':
     case 'articles':
       return perms.canEditContent;
+    case 'activity_sheets':
+      return role === 'super_admin' || role === 'content_editor';
     case 'review_queue':
       return perms.canModerateQueue || perms.canPublishContent;
     case 'site_customizer':

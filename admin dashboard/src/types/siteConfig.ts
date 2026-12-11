@@ -242,6 +242,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       { id: 'nav-stories', label: { en: 'Stories', bn: 'গল্প' }, href: '/catalog', visible: true },
       { id: 'nav-series', label: { en: 'Series', bn: 'সিরিজ' }, href: '/series', visible: true },
       { id: 'nav-blog', label: { en: 'Articles', bn: 'আর্টিকেল' }, href: '/blog', visible: true },
+      { id: 'nav-activity-sheets', label: { en: 'Activity Sheet', bn: 'অ্যাক্টিভিটি শিট' }, href: '/activity-sheets', visible: true },
       { id: 'nav-about', label: { en: 'About', bn: 'আমাদের সম্পর্কে' }, href: '/about', visible: true },
     ],
     footerExploreHeading: { en: 'Explore', bn: 'ঘুরে দেখুন' },

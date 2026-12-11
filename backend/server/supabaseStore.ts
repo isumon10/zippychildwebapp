@@ -2,6 +2,24 @@ import crypto from 'node:crypto';
 
 type ContentTable = 'books' | 'series' | 'articles' | 'cms_pages';
 
+export interface ActivitySheetRecord {
+  id: string;
+  title: { en: string; bn: string };
+  subject: string;
+  age_group: string | null;
+  description: { en: string; bn: string };
+  thumbnail_url: string | null;
+  pdf_url: string | null;
+  status: 'draft' | 'published';
+  created_at: string;
+  updated_at: string;
+}
+
+export type ActivitySheetInput = Omit<
+  ActivitySheetRecord,
+  'id' | 'created_at' | 'updated_at'
+> & { id?: string };
+
 export interface SiteConfigRecord {
   id: string;
   draft_config: Record<string, unknown>;
@@ -118,6 +136,58 @@ export async function upsertContent(
 export async function deleteContent(table: ContentTable, id: string): Promise<boolean> {
   const rows = await supabaseRequest<Record<string, unknown>[]>(
     `${table}?id=eq.${encodeURIComponent(id)}&select=id`,
+    { method: 'DELETE', headers: { Prefer: 'return=representation' } },
+  );
+  return rows.length > 0;
+}
+
+export async function listActivitySheets(
+  subject?: string,
+  publishedOnly = false,
+): Promise<ActivitySheetRecord[]> {
+  const filters = [
+    'select=*',
+    'order=created_at.desc.nullslast',
+    ...(publishedOnly ? ['status=eq.published'] : []),
+    ...(subject ? [`subject=eq.${encodeURIComponent(subject)}`] : []),
+  ];
+  return supabaseRequest<ActivitySheetRecord[]>(`activity_sheets?${filters.join('&')}`);
+}
+
+export async function getActivitySheet(id: string): Promise<ActivitySheetRecord | null> {
+  const rows = await supabaseRequest<ActivitySheetRecord[]>(
+    `activity_sheets?select=*&id=eq.${encodeURIComponent(id)}&limit=1`,
+  );
+  return rows[0] ?? null;
+}
+
+export async function upsertActivitySheet(input: ActivitySheetInput): Promise<ActivitySheetRecord> {
+  const id = typeof input.id === 'string' && input.id.trim() ? input.id : crypto.randomUUID();
+  const existing = input.id ? await getActivitySheet(id) : null;
+  const now = new Date().toISOString();
+  const record: ActivitySheetRecord = {
+    ...input,
+    id,
+    created_at: existing?.created_at ?? now,
+    updated_at: now,
+  };
+  const rows = await supabaseRequest<ActivitySheetRecord[]>(
+    'activity_sheets?on_conflict=id',
+    {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: JSON.stringify(record),
+    },
+  );
+  if (!rows.length) {
+    throw new SupabaseStoreError(502, 'SUPABASE_EMPTY_RESPONSE', 'Supabase did not return the saved activity sheet.');
+  }
+  return rows[0];
+}
+
+export async function deleteActivitySheet(id: string): Promise<boolean> {
+  const rows = await supabaseRequest<Record<string, unknown>[]>(
+    `activity_sheets?id=eq.${encodeURIComponent(id)}&select=id`,
     { method: 'DELETE', headers: { Prefer: 'return=representation' } },
   );
   return rows.length > 0;

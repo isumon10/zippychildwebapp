@@ -10,6 +10,7 @@ import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { RouterProvider, useRouter } from './context/RouterContext';
 import { AdminPage } from './pages/AdminPage';
 import { BlogPage } from './pages/BlogPage';
+import { ActivitySheetsPage } from './pages/ActivitySheetsPage';
 import { BookDetailPage } from './pages/BookDetailPage';
 import { CatalogPage } from './pages/CatalogPage';
 import { HomePage } from './pages/HomePage';
@@ -49,6 +50,9 @@ function AppShell() {
     }
     if (pathname === '/blog') {
       return <BlogPage />;
+    }
+    if (pathname === '/activity-sheets') {
+      return <ActivitySheetsPage />;
     }
     if (pathname.startsWith('/blog/')) {
       const slug = pathname.replace('/blog/', '').split('/')[0];

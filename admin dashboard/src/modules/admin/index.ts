@@ -1,6 +1,7 @@
 export { AdminOverviewTab } from './AdminOverviewTab';
 export { AdminAnalyticsTab } from './AdminAnalyticsTab';
 export { AdminBooksTab } from './AdminBooksTab';
+export { AdminActivitySheetsTab } from './AdminActivitySheetsTab';
 export { AdminSeriesTab } from './AdminSeriesTab';
 export { AdminArticlesTab } from './AdminArticlesTab';
 export { AdminReviewQueueTab } from './AdminReviewQueueTab';

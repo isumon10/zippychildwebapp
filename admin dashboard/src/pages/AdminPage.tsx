@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   BarChart3,
   BookOpen,
+  ClipboardList,
   Layers,
   FileText,
   ClipboardCheck,
@@ -33,6 +34,7 @@ import {
   AdminOverviewTab,
   AdminAnalyticsTab,
   AdminBooksTab,
+  AdminActivitySheetsTab,
   AdminSeriesTab,
   AdminArticlesTab,
   AdminReviewQueueTab,
@@ -139,6 +141,7 @@ export function AdminPage() {
         title: t.sidebar.groupContent,
         items: [
           { key: 'books', label: t.sidebar.books, icon: BookOpen },
+          { key: 'activity_sheets', label: t.sidebar.activitySheets, icon: ClipboardList },
           { key: 'series', label: t.sidebar.series, icon: Layers },
           { key: 'articles', label: t.sidebar.articles, icon: FileText },
           { key: 'review_queue', label: t.sidebar.reviewQueue, icon: ClipboardCheck },
@@ -484,6 +487,7 @@ export function AdminPage() {
               {safeActiveTab === 'overview' && <AdminOverviewTab onNavigateTab={navigateTab} />}
               {safeActiveTab === 'analytics' && <AdminAnalyticsTab />}
               {safeActiveTab === 'books' && <AdminBooksTab />}
+              {safeActiveTab === 'activity_sheets' && <AdminActivitySheetsTab />}
               {safeActiveTab === 'series' && <AdminSeriesTab />}
               {safeActiveTab === 'articles' && <AdminArticlesTab />}
               {safeActiveTab === 'review_queue' && <AdminReviewQueueTab />}

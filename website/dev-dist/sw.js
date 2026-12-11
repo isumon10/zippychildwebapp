@@ -67,7 +67,7 @@ if (!self.define) {
     });
   };
 }
-define(['./workbox-ce9cf431'], (function (workbox) { 'use strict';
+define(['./workbox-ea52e4b5'], (function (workbox) { 'use strict';
 
   self.skipWaiting();
   workbox.clientsClaim();
@@ -78,7 +78,7 @@ define(['./workbox-ce9cf431'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "/index.html",
-    "revision": "0.p3plue17lso"
+    "revision": "0.n2kmddreegk"
   }], {});
   workbox.cleanupOutdatedCaches();
   workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("/index.html"), {
@@ -86,7 +86,7 @@ define(['./workbox-ce9cf431'], (function (workbox) { 'use strict';
     denylist: [/^\/api\//, /^\/shop(?:\/|$)/i, /^\/cart(?:\/|$)/i, /^\/checkout(?:\/|$)/i]
   }));
   workbox.registerRoute(/^https?:\/\/[^/]+\/(?:shop|cart|checkout)(?:\/|$)|^https?:\/\/[^/]+\/api\/(?:shop|cart|checkout|orders|payments)(?:\/|$)/i, new workbox.NetworkOnly(), 'GET');
-  workbox.registerRoute(/^https:\/\/fonts\.googleapis\.com\/.*/i, new workbox.StaleWhileRevalidate({
+  workbox.registerRoute(/^https:\/\/fonts\.googleapis\.com\/.*/i, new workbox.NetworkFirst({
     "cacheName": "zippy-google-fonts-css",
     plugins: [new workbox.ExpirationPlugin({
       maxEntries: 10,

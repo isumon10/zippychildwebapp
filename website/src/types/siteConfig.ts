@@ -4,7 +4,7 @@ export interface SiteNavLink {
   id: string;
   href: string;
   label: LocalizedText;
-  iconKey?: 'home' | 'books' | 'series' | 'blog' | 'link';
+  iconKey?: 'home' | 'books' | 'series' | 'blog' | 'activity' | 'link';
   visible?: boolean;
   openInNewTab?: boolean;
 }
@@ -594,6 +594,12 @@ export function createDefaultSiteConfig(): SiteConfig {
           href: '/blog',
           label: { en: 'Articles', bn: 'পড়ার কথা' },
           iconKey: 'blog',
+        },
+        {
+          id: 'nav-activity-sheets',
+          href: '/activity-sheets',
+          label: { en: 'Activity Sheet', bn: 'অ্যাক্টিভিটি শিট' },
+          iconKey: 'activity',
         },
       ],
       footerExploreHeading: { en: 'Explore', bn: 'ঘুরে দেখুন' },

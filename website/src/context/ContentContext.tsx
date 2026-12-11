@@ -195,6 +195,29 @@ function normalizeSiteConfig(cfg: SiteConfig): SiteConfig {
     },
   ];
 
+  const normalizedHeaderLinks = Array.isArray(navigation.headerLinks)
+    ? navigation.headerLinks.flatMap((link) => {
+        const item = asRecord(link);
+        if (typeof item.href !== 'string') return [];
+        return [{
+          id: asText(item.id, item.href),
+          href: normalizeNavHref(item.href),
+          label: localizedText(item.label),
+          ...(typeof item.iconKey === 'string'
+            ? { iconKey: item.iconKey as SiteConfig['navigation']['headerLinks'][number]['iconKey'] }
+            : {}),
+          ...(typeof item.visible === 'boolean' ? { visible: item.visible } : {}),
+          ...(typeof item.openInNewTab === 'boolean' ? { openInNewTab: item.openInNewTab } : {}),
+        }];
+      })
+    : [...DEFAULT_SITE_CONFIG.navigation.headerLinks];
+  if (!normalizedHeaderLinks.some((link) => link.href === '/activity-sheets')) {
+    const activitySheetsLink = DEFAULT_SITE_CONFIG.navigation.headerLinks.find(
+      (link) => link.href === '/activity-sheets',
+    );
+    if (activitySheetsLink) normalizedHeaderLinks.push(activitySheetsLink);
+  }
+
   return {
     ...DEFAULT_SITE_CONFIG,
     ...cfg,
@@ -215,20 +238,7 @@ function normalizeSiteConfig(cfg: SiteConfig): SiteConfig {
     navigation: {
       ...DEFAULT_SITE_CONFIG.navigation,
       ...navigation,
-      headerLinks: Array.isArray(navigation.headerLinks)
-        ? navigation.headerLinks.flatMap((link) => {
-            const item = asRecord(link);
-            if (typeof item.href !== 'string') return [];
-            return [{
-              id: asText(item.id, item.href),
-              href: normalizeNavHref(item.href),
-              label: localizedText(item.label),
-              ...(typeof item.iconKey === 'string'
-                ? { iconKey: item.iconKey as SiteConfig['navigation']['headerLinks'][number]['iconKey'] }
-                : {}),
-            }];
-          })
-        : DEFAULT_SITE_CONFIG.navigation.headerLinks,
+      headerLinks: normalizedHeaderLinks,
       footerExploreHeading: localizedText(
         navigation.footerExploreHeading,
         DEFAULT_SITE_CONFIG.navigation.footerExploreHeading.en,

@@ -79,6 +79,15 @@ export function mergeSiteConfig(partial?: Partial<SiteConfig> | null): SiteConfi
               ?? DEFAULT_SITE_CONFIG.navigation.footerInfoHeading,
           },
         ];
+  const headerLinks = partial.navigation?.headerLinks ?? DEFAULT_SITE_CONFIG.navigation.headerLinks;
+  const activitySheetsLink = DEFAULT_SITE_CONFIG.navigation.headerLinks.find(
+    (link) => link.href === '/activity-sheets',
+  );
+  const migratedHeaderLinks = headerLinks.some((link) => link.href === '/activity-sheets')
+    ? headerLinks
+    : activitySheetsLink
+        ? [...headerLinks, activitySheetsLink]
+        : headerLinks;
   return {
     ...structuredClone(DEFAULT_SITE_CONFIG),
     ...partial,
@@ -101,7 +110,7 @@ export function mergeSiteConfig(partial?: Partial<SiteConfig> | null): SiteConfi
     navigation: {
       ...DEFAULT_SITE_CONFIG.navigation,
       ...(partial.navigation || {}),
-      headerLinks: partial.navigation?.headerLinks ?? DEFAULT_SITE_CONFIG.navigation.headerLinks,
+      headerLinks: migratedHeaderLinks,
       footerExploreHeading:
         footerColumns[0]?.heading
         ?? partial.navigation?.footerExploreHeading
