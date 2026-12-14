@@ -9,6 +9,7 @@ import {
   Sliders,
   ArrowRight,
   Clock,
+  ClipboardList,
 } from 'lucide-react';
 import { useContent } from '../../context/ContentContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -23,6 +24,7 @@ export function AdminOverviewTab({ onNavigateTab }: AdminOverviewTabProps) {
     books,
     series,
     articles,
+    activitySheets,
     users,
     reviewQueue,
     analyticsSummary,
@@ -66,6 +68,16 @@ export function AdminOverviewTab({ onNavigateTab }: AdminOverviewTabProps) {
       target: 'articles' as AdminTabKey,
     },
     {
+      label: lang === 'bn' ? 'মোট Activity Sheet' : 'Total Activity Sheets',
+      value: activitySheets.length,
+      sub:
+        lang === 'bn'
+          ? `${activitySheets.filter((sheet) => sheet.status === 'published').length}টি প্রকাশিত`
+          : `${activitySheets.filter((sheet) => sheet.status === 'published').length} published`,
+      icon: ClipboardList,
+      target: 'activity_sheets' as AdminTabKey,
+    },
+    {
       label: lang === 'bn' ? 'নিবন্ধিত ইউজার' : 'Registered Users',
       value: users.length,
       sub:
@@ -78,7 +90,7 @@ export function AdminOverviewTab({ onNavigateTab }: AdminOverviewTabProps) {
   ];
 
   const hasAnyContent =
-    books.length > 0 || series.length > 0 || articles.length > 0 || users.length > 0;
+    books.length > 0 || series.length > 0 || articles.length > 0 || activitySheets.length > 0 || users.length > 0;
 
   return (
     <div className="space-y-6">

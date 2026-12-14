@@ -2,6 +2,9 @@ import 'dotenv/config';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
+import { config as loadEnv } from 'dotenv';
+
+loadEnv({ path: path.resolve(process.cwd(), '../backend/.env') });
 import {
   AuthStoreError,
   activateAdminPassword,
@@ -18,6 +21,7 @@ import {
   verifySessionToken,
   type PublicAdminUser,
 } from './server/authStore.ts';
+import { listContent, listActivitySheets } from '../backend/server/supabaseStore.ts';
 import {
   CmsStoreError,
   getAdminCmsBundle,
@@ -382,6 +386,48 @@ async function startServer() {
   );
 
   // Public CMS & Uploaded Media Serving
+  app.get('/api/admin/cms', requireAdminAuth, async (_req, res) => {
+    try {
+      const [books, series, articles] = await Promise.all([
+        listContent('books'),
+        listContent('series'),
+        listContent('articles'),
+      ]);
+      const reviewQueue = [
+        ...books.map((record) => ({ ...record, kind: 'book' })),
+        ...series.map((record) => ({ ...record, kind: 'series' })),
+        ...articles.map((record) => ({ ...record, kind: 'article' })),
+      ].filter((record) => record.status === 'pending_review' || record.status === 'delete_requested');
+      res.json({
+        books,
+        series,
+        articles,
+        articleCategories: [],
+        users: [],
+        reviewQueue,
+        team: [],
+      });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  app.get('/api/activity-sheets', async (_req, res) => {
+    try {
+      res.json({ activitySheets: await listActivitySheets(undefined, true) });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  app.get('/api/admin/activity-sheets', requireAdminAuth, async (_req, res) => {
+    try {
+      res.json({ activitySheets: await listActivitySheets() });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
   app.get('/api/cms', (_req, res) => {
     const published = getPublishedCmsConfig();
     res.json({

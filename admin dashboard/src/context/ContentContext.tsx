@@ -37,6 +37,18 @@ import {
 import { useLanguage } from './LanguageContext';
 import { useAuth } from './AuthContext';
 import { applySiteThemeAndHead } from '../utils/siteTheme';
+import { apiUrl } from '../modules/apiBase';
+
+export interface ActivitySheetRecord {
+  id: string;
+  title: { en: string; bn: string };
+  subject: string;
+  age_group: string | null;
+  description: { en: string; bn: string };
+  thumbnail_url: string | null;
+  pdf_url: string | null;
+  status: 'draft' | 'published';
+}
 
 interface ContentContextValue {
   // SiteConfig CMS state
@@ -56,6 +68,7 @@ interface ContentContextValue {
   books: Book[];
   series: Series[];
   articles: Article[];
+  activitySheets: ActivitySheetRecord[];
   users: UserRecord[];
   reviewQueue: ReviewItem[];
   teamMembers: AdminTeamMember[];
@@ -122,6 +135,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   const [books, setBooks] = useState<Book[]>([]);
   const [series, setSeries] = useState<Series[]>([]);
   const [articles, setArticles] = useState<Article[]>([]);
+  const [activitySheets, setActivitySheets] = useState<ActivitySheetRecord[]>([]);
   const [users, setUsers] = useState<UserRecord[]>(() => loadUsers());
   const [reviewQueue, setReviewQueue] = useState<ReviewItem[]>(() => loadReviewQueue());
   const [teamMembers, setTeamMembers] = useState<AdminTeamMember[]>(() => loadTeamMembers());
@@ -187,6 +201,23 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
           );
         }
       });
+    fetch(apiUrl('/api/admin/activity-sheets'), {
+      headers: {
+        Authorization: `Bearer ${token || ''}`,
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      credentials: 'include',
+    })
+      .then((response) => response.ok ? response.json() : null)
+      .then((payload: { activitySheets?: ActivitySheetRecord[] } | null) => {
+        if (active && Array.isArray(payload?.activitySheets)) {
+          setActivitySheets(payload.activitySheets);
+        }
+      })
+      .catch(() => {
+        if (active) setActivitySheets([]);
+      });
+
     fetchAdminCmsSiteConfig(token)
       .then((bundle) => {
         if (!active) return;
@@ -717,6 +748,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         books,
         series,
         articles,
+        activitySheets,
         users,
         reviewQueue,
         teamMembers,
