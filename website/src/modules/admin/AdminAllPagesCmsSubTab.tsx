@@ -1605,18 +1605,6 @@ export function AdminAllPagesCmsSubTab({
                     },
                   }))
               )}
-              {renderField(
-                isBn ? 'সব সিরিজের বই তালিকা শিরোনাম' : 'All Series Books Heading',
-                ps.series.list.allSeriesHeading,
-                (next) =>
-                  updatePageSections((prev) => ({
-                    ...prev,
-                    series: {
-                      ...prev.series,
-                      list: { ...prev.series.list, allSeriesHeading: next },
-                    },
-                  }))
-              )}
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {renderField(
                   isBn ? 'সিরিজ দেখুন বাটন' : 'Explore Series CTA',

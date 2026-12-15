@@ -285,7 +285,6 @@ export interface SitePageSectionsConfig {
     list: {
       visible: boolean;
       singleSeriesHeading: LocalizedText;
-      allSeriesHeading: LocalizedText;
       exploreSeriesBtn: LocalizedText;
       readStoryBtn: LocalizedText;
     };
@@ -1025,7 +1024,6 @@ export function createDefaultSiteConfig(): SiteConfig {
         list: {
           visible: true,
           singleSeriesHeading: { en: 'Books in This Series', bn: 'এই সিরিজের বইয়ের তালিকা' },
-          allSeriesHeading: { en: 'All Series Storybooks', bn: 'সিরিজ অনুযায়ী সব গল্পের বই' },
           exploreSeriesBtn: { en: 'Explore Series', bn: 'সিরিজ দেখুন' },
           readStoryBtn: { en: 'Read Story', bn: 'গল্প পড়ুন' },
         },

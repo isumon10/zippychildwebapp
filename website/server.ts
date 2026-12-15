@@ -1252,7 +1252,6 @@ function sanitizePageSections(raw: unknown, base: SiteConfig): SitePageSectionsC
       list: {
         visible: serLst.visible !== false,
         singleSeriesHeading: sanitizeLocalizedPair(serLst.singleSeriesHeading, b.series.list.singleSeriesHeading.en, b.series.list.singleSeriesHeading.bn),
-        allSeriesHeading: sanitizeLocalizedPair(serLst.allSeriesHeading, b.series.list.allSeriesHeading.en, b.series.list.allSeriesHeading.bn),
         exploreSeriesBtn: sanitizeLocalizedPair(serLst.exploreSeriesBtn, b.series.list.exploreSeriesBtn.en, b.series.list.exploreSeriesBtn.bn),
         readStoryBtn: sanitizeLocalizedPair(serLst.readStoryBtn, b.series.list.readStoryBtn.en, b.series.list.readStoryBtn.bn),
       },

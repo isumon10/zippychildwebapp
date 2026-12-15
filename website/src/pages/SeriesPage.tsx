@@ -182,7 +182,7 @@ export function SeriesPage() {
                     </p>
                   </div>
                 </div>
-              </section>
+                </section>
             ) : (
               /* All Series Overview Strip */
               <section aria-label={pageTitle} className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
@@ -269,24 +269,22 @@ export function SeriesPage() {
             )}
 
             {/* Ordered Series Book List */}
-            <section aria-labelledby="series-books-list-heading" className="mt-10">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2
-                  id="series-books-list-heading"
-                  className="text-xl sm:text-2xl font-bold text-[var(--zippy-text)]"
-                >
-                  {activeSeries
-                    ? seriesCfg.list.singleSeriesHeading[language] ||
-                      seriesCfg.list.singleSeriesHeading.en
-                    : seriesCfg.list.allSeriesHeading[language] ||
-                      seriesCfg.list.allSeriesHeading.en}
-                </h2>
-                <span className="text-sm font-semibold text-[var(--zippy-text)]/70 tabular-nums">
-                  {formatBookCount(filteredBooks.length)}
-                </span>
-              </div>
+            {activeSeries && (
+              <section aria-labelledby="series-books-list-heading" className="mt-10">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2
+                    id="series-books-list-heading"
+                    className="text-xl sm:text-2xl font-bold text-[var(--zippy-text)]"
+                  >
+                    {seriesCfg.list.singleSeriesHeading[language] ||
+                      seriesCfg.list.singleSeriesHeading.en}
+                  </h2>
+                  <span className="text-sm font-semibold text-[var(--zippy-text)]/70 tabular-nums">
+                    {formatBookCount(filteredBooks.length)}
+                  </span>
+                </div>
 
-              <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredBooks.length > 0
                   ? filteredBooks.map((book, idx) => {
                       const partNumber = idx + 1;
@@ -426,6 +424,7 @@ export function SeriesPage() {
                     ))}
               </div>
             </section>
+            )}
           </>
         )}
 
