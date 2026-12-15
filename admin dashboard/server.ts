@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import crypto from 'node:crypto';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,7 +22,15 @@ import {
   verifySessionToken,
   type PublicAdminUser,
 } from './server/authStore.ts';
-import { listContent, listActivitySheets } from '../backend/server/supabaseStore.ts';
+import {
+  deleteContent,
+  getContentById,
+  listContent,
+  listActivitySheets,
+  SupabaseStoreError,
+  upsertContent,
+  uploadToSupabaseStorage,
+} from '../backend/server/supabaseStore.ts';
 import {
   CmsStoreError,
   getAdminCmsBundle,
@@ -32,6 +41,7 @@ import {
 } from './server/cmsStore.ts';
 
 const PORT = Number(process.env.PORT) || 3001;
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 const SESSION_COOKIE_NAME = 'zippy_admin_session';
 const SESSION_TTL_SECONDS = 12 * 60 * 60;
 
@@ -162,11 +172,103 @@ function requireSuperAdmin(
 }
 
 function handleRouteError(res: express.Response, err: unknown): void {
-  if (err instanceof AuthStoreError || err instanceof CmsStoreError) {
+  if (err instanceof AuthStoreError || err instanceof CmsStoreError || err instanceof SupabaseStoreError) {
     res.status(err.status).json({ code: err.code, message: err.message });
     return;
   }
   res.status(500).json({ code: 'INTERNAL_ERROR', message: 'An unexpected server error occurred.' });
+}
+
+function requireContentEditor(
+  req: AuthenticatedRequest,
+  res: express.Response,
+  next: express.NextFunction,
+): void {
+  if (req.adminUser?.role !== 'super_admin' && req.adminUser?.role !== 'content_editor') {
+    res.status(403).json({ code: 'FORBIDDEN', message: 'Content Editor privileges are required.' });
+    return;
+  }
+  next();
+}
+
+function requireMediaEditor(
+  req: AuthenticatedRequest,
+  res: express.Response,
+  next: express.NextFunction,
+): void {
+  const role = req.adminUser?.role;
+  if (role !== 'super_admin' && role !== 'site_theme_manager' && role !== 'content_editor') {
+    res.status(403).json({ code: 'FORBIDDEN', message: 'Media upload privileges are required.' });
+    return;
+  }
+  next();
+}
+
+function normalizeContentMutation(
+  input: unknown,
+  existing: Record<string, unknown> = {},
+): Record<string, unknown> {
+  const body = input && typeof input === 'object' && !Array.isArray(input)
+    ? input as Record<string, unknown>
+    : {};
+  const { intendedStatus, ...content } = body;
+  const status =
+    typeof content.status === 'string'
+      ? content.status
+      : typeof intendedStatus === 'string'
+        ? intendedStatus
+        : typeof existing.status === 'string'
+          ? existing.status
+          : 'draft';
+  return { ...existing, ...content, status };
+}
+
+async function uploadRequest(req: express.Request, res: express.Response): Promise<void> {
+  const allowedTypes: Record<string, string> = {
+    'application/pdf': 'pdf',
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/webp': 'webp',
+    'image/x-icon': 'ico',
+    'image/vnd.microsoft.icon': 'ico',
+    'audio/mpeg': 'mp3',
+    'audio/mp3': 'mp3',
+    'audio/wav': 'wav',
+    'audio/x-wav': 'wav',
+    'audio/ogg': 'ogg',
+    'audio/webm': 'webm',
+  };
+  const bytes = Buffer.isBuffer(req.body) ? req.body : null;
+  const mimeType = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  const extension = allowedTypes[mimeType];
+  if (!bytes || !extension || bytes.length === 0 || bytes.length > MAX_UPLOAD_BYTES) {
+    res.status(400).json({ code: 'INVALID_UPLOAD', message: 'Unsupported file type or upload size.' });
+    return;
+  }
+  if (
+    (mimeType === 'application/pdf' && bytes.subarray(0, 5).toString() !== '%PDF-') ||
+    (mimeType === 'image/png' && bytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') ||
+    (mimeType === 'image/jpeg' && bytes.subarray(0, 3).toString('hex') !== 'ffd8ff') ||
+    (mimeType === 'image/webp' &&
+      (bytes.subarray(0, 4).toString() !== 'RIFF' || bytes.subarray(8, 12).toString() !== 'WEBP')) ||
+    ((mimeType === 'image/x-icon' || mimeType === 'image/vnd.microsoft.icon') &&
+      bytes.subarray(0, 4).toString('hex') !== '00000100')
+  ) {
+    res.status(400).json({ code: 'INVALID_UPLOAD', message: 'Uploaded file contents do not match the declared type.' });
+    return;
+  }
+  const suppliedName = String(req.headers['x-file-name'] || '');
+  const baseName = path.basename(suppliedName)
+    .replace(/\.[^.]*$/, '')
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 80);
+  const filename = `${crypto.randomUUID()}-${baseName || 'upload'}.${extension}`;
+  try {
+    const url = await uploadToSupabaseStorage({ bytes, mimeType, filename });
+    res.status(201).json({ url });
+  } catch (err) {
+    handleRouteError(res, err);
+  }
 }
 
 async function startServer() {
@@ -412,6 +514,76 @@ async function startServer() {
     }
   });
 
+  app.post(
+    '/api/admin/cms/series',
+    verifyMutationOrigin,
+    requireAdminAuth,
+    requireContentEditor,
+    async (req, res) => {
+      try {
+        const seriesItem = await upsertContent('series', normalizeContentMutation(req.body));
+        res.status(201).json({
+          seriesItem,
+          series: await listContent('series'),
+          books: await listContent('books'),
+        });
+      } catch (err) {
+        handleRouteError(res, err);
+      }
+    },
+  );
+
+  const updateSeries = async (req: AuthenticatedRequest, res: express.Response) => {
+    try {
+      const existing = await getContentById('series', String(req.params.id || ''));
+      if (!existing) {
+        res.status(404).json({ code: 'NOT_FOUND', message: 'Record not found.' });
+        return;
+      }
+      const seriesItem = await upsertContent(
+        'series',
+        normalizeContentMutation(req.body, existing),
+      );
+      res.json({ seriesItem, series: await listContent('series') });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  };
+
+  app.put(
+    '/api/admin/cms/series/:id',
+    verifyMutationOrigin,
+    requireAdminAuth,
+    requireContentEditor,
+    updateSeries,
+  );
+  app.post(
+    '/api/admin/cms/series/:id',
+    verifyMutationOrigin,
+    requireAdminAuth,
+    requireContentEditor,
+    updateSeries,
+  );
+
+  app.delete(
+    '/api/admin/cms/series/:id',
+    verifyMutationOrigin,
+    requireAdminAuth,
+    requireContentEditor,
+    async (req, res) => {
+      try {
+        const deleted = await deleteContent('series', String(req.params.id || ''));
+        if (!deleted) {
+          res.status(404).json({ code: 'NOT_FOUND', message: 'Record not found.' });
+          return;
+        }
+        res.json({ ok: true, series: await listContent('series') });
+      } catch (err) {
+        handleRouteError(res, err);
+      }
+    },
+  );
+
   app.get('/api/activity-sheets', async (_req, res) => {
     try {
       res.json({ activitySheets: await listActivitySheets(undefined, true) });
@@ -477,6 +649,32 @@ async function startServer() {
         handleRouteError(res, err);
       }
     },
+  );
+
+  const rawUpload = express.raw({
+    type: [
+      'application/pdf',
+      'image/png',
+      'image/jpeg',
+      'image/webp',
+      'image/x-icon',
+      'image/vnd.microsoft.icon',
+      'audio/mpeg',
+      'audio/mp3',
+      'audio/wav',
+      'audio/x-wav',
+      'audio/ogg',
+      'audio/webm',
+    ],
+    limit: MAX_UPLOAD_BYTES,
+  });
+  app.post(
+    '/api/upload',
+    verifyMutationOrigin,
+    requireAdminAuth,
+    requireMediaEditor,
+    rawUpload,
+    uploadRequest,
   );
 
   app.post(
