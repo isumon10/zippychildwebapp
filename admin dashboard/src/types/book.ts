@@ -22,7 +22,6 @@ export interface Book {
   category: string;
   seriesId?: string;
   status: PublishStatus;
-  featured: boolean;
   readCount: number;
   createdAt: string;
   updatedAt: string;

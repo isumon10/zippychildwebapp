@@ -306,15 +306,6 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       visible: true,
     },
     {
-      id: 'sec-home-featured',
-      pageKey: 'home',
-      sectionKey: 'featured_stories',
-      label: { en: 'Featured Stories Shelf', bn: 'নির্বাচিত গল্পের তাক' },
-      heading: { en: '', bn: '' },
-      subheading: { en: '', bn: '' },
-      visible: true,
-    },
-    {
       id: 'sec-catalog-grid',
       pageKey: 'catalog',
       sectionKey: 'catalog_header',

@@ -26,7 +26,6 @@ export function createEmptyBookDraft(): Omit<Book, 'id' | 'createdAt' | 'updated
     category: 'Bedtime',
     seriesId: '',
     status: 'draft',
-    featured: false,
   };
 }
 

@@ -143,9 +143,9 @@ export function HomePage() {
     if (card.action === 'bedtime') {
       toggleBedtimeMode();
     } else if (card.action === 'reader') {
-      const featuredBook = publishedBooks[themeBookIdx] || publishedBooks[0];
-      if (featuredBook) {
-        navigate(`/books/${featuredBook.slug}`);
+      const targetBook = publishedBooks[themeBookIdx] || publishedBooks[0];
+      if (targetBook) {
+        navigate(`/books/${targetBook.slug}`);
       } else {
         navigate(card.href || '/books');
       }

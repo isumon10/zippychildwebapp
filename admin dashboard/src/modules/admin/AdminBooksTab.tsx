@@ -44,7 +44,6 @@ export function AdminBooksTab() {
       category: book.category,
       seriesId: book.seriesId || '',
       status: book.status,
-      featured: book.featured,
     });
     setError(null);
     setIsFormOpen(true);
@@ -291,16 +290,35 @@ export function AdminBooksTab() {
               <label className="block text-xs font-semibold text-[var(--zippy-text-muted)] mb-1.5">
                 {lang === 'bn' ? 'বয়স সীমা' : 'Age Group'}
               </label>
-              <select
-                value={form.ageGroup}
-                onChange={(e) => setForm((p) => ({ ...p, ageGroup: e.target.value }))}
-                className="w-full px-3.5 py-2 rounded-xl text-sm border border-[var(--zippy-border)] bg-[var(--zippy-page-bg)] text-[var(--zippy-text)]"
-              >
-                <option value="2-4">2–4</option>
-                <option value="2-5">2–5</option>
-                <option value="4-7">4–7</option>
-                <option value="5-8">5–8</option>
-              </select>
+              <div className="space-y-1.5">
+                <input
+                  type="text"
+                  value={form.ageGroup}
+                  onChange={(e) => setForm((p) => ({ ...p, ageGroup: e.target.value }))}
+                  placeholder={lang === 'bn' ? 'যেমন ২–৪, ৫–৮' : 'e.g. 2–4, 5–8'}
+                  className="w-full px-3.5 py-2 rounded-xl text-sm border border-[var(--zippy-border)] bg-[var(--zippy-page-bg)] text-[var(--zippy-text)]"
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {['2–4', '3–6', '5–8', '6–10', 'none'].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, ageGroup: preset }))}
+                      className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${
+                        form.ageGroup === preset
+                          ? 'border-[var(--zippy-primary)] bg-[var(--zippy-primary)]/10 text-[var(--zippy-primary)]'
+                          : 'border-[var(--zippy-border)] text-[var(--zippy-text-muted)]'
+                      }`}
+                    >
+                      {preset === 'none'
+                        ? lang === 'bn'
+                          ? 'প্রযোজ্য নয়'
+                          : 'None'
+                        : preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
             <div>
               <label className="block text-xs font-semibold text-[var(--zippy-text-muted)] mb-1.5">
@@ -398,15 +416,6 @@ export function AdminBooksTab() {
                 />
               </div>
               <div className="flex items-center gap-4 pt-2">
-                <label className="inline-flex items-center gap-2 text-xs text-[var(--zippy-text)] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.featured}
-                    onChange={(e) => setForm((p) => ({ ...p, featured: e.target.checked }))}
-                    className="rounded accent-[#FF5D1E]"
-                  />
-                  <span>{lang === 'bn' ? 'ফিচার্ড বই' : 'Featured Book'}</span>
-                </label>
                 <select
                   value={perms.canPublishContent ? form.status : 'draft'}
                   disabled={!perms.canPublishContent}

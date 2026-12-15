@@ -2554,7 +2554,10 @@ async function startServer() {
         illustrator: sanitizeLocalizedPair(body.illustrator, 'Zippy Studio', 'জিপি স্টুডিও'),
         seriesId: typeof body.seriesId === 'string' && body.seriesId.trim() ? body.seriesId.trim() : 'forest-banyan',
         topics: Array.isArray(body.topics) && body.topics.length > 0 ? body.topics : ['moral'],
-        ageGroup: body.ageGroup === '5–8' ? '5–8' : '2–4',
+        ageGroup:
+          typeof body.ageGroup === 'string' && body.ageGroup.trim()
+            ? body.ageGroup.trim()
+            : existing?.ageGroup || '2–4',
         pageCount: resolvedPageCount,
         hasAudio: Boolean(hasAudio),
         ...(cleanLegacyAudioUrl ? { audioUrl: cleanLegacyAudioUrl } : {}),
