@@ -515,6 +515,74 @@ async function startServer() {
   });
 
   app.post(
+    '/api/admin/cms/books',
+    verifyMutationOrigin,
+    requireAdminAuth,
+    requireContentEditor,
+    async (req, res) => {
+      try {
+        const book = await upsertContent('books', normalizeContentMutation(req.body));
+        res.status(201).json({
+          book,
+          books: await listContent('books'),
+        });
+      } catch (err) {
+        handleRouteError(res, err);
+      }
+    },
+  );
+
+  const updateBook = async (req: AuthenticatedRequest, res: express.Response) => {
+    try {
+      const existing = await getContentById('books', String(req.params.id || ''));
+      if (!existing) {
+        res.status(404).json({ code: 'NOT_FOUND', message: 'Record not found.' });
+        return;
+      }
+      const book = await upsertContent(
+        'books',
+        normalizeContentMutation(req.body, existing),
+      );
+      res.json({ book, books: await listContent('books') });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  };
+
+  app.put(
+    '/api/admin/cms/books/:id',
+    verifyMutationOrigin,
+    requireAdminAuth,
+    requireContentEditor,
+    updateBook,
+  );
+  app.post(
+    '/api/admin/cms/books/:id',
+    verifyMutationOrigin,
+    requireAdminAuth,
+    requireContentEditor,
+    updateBook,
+  );
+  app.delete(
+    '/api/admin/cms/books/:id',
+    verifyMutationOrigin,
+    requireAdminAuth,
+    requireContentEditor,
+    async (req, res) => {
+      try {
+        const deleted = await deleteContent('books', String(req.params.id || ''));
+        if (!deleted) {
+          res.status(404).json({ code: 'NOT_FOUND', message: 'Record not found.' });
+          return;
+        }
+        res.json({ ok: true, books: await listContent('books') });
+      } catch (err) {
+        handleRouteError(res, err);
+      }
+    },
+  );
+
+  app.post(
     '/api/admin/cms/series',
     verifyMutationOrigin,
     requireAdminAuth,

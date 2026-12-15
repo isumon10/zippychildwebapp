@@ -9,7 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { uploadAdminMediaFile } from './cmsApi';
 
 export function AdminBooksTab() {
-  const { books, series, currentRole, upsertBook, toggleBookPublish, deleteBook } = useContent();
+  const { books, series, currentRole, upsertBook, toggleBookPublish, deleteBook, getCmsSyncError } = useContent();
   const { token } = useAuth();
   const { lang } = useLanguage();
   const perms = getRolePermissions(currentRole);
@@ -84,7 +84,7 @@ export function AdminBooksTab() {
     const finalSlug = form.slug.trim() || slugify(form.title.en || form.title.bn || `book-${Date.now()}`);
     const saved = await upsertBook({ ...form, slug: finalSlug }, editingId || undefined);
     if (!saved) {
-      setError('Unable to save the book. Check the server connection and try again.');
+      setError(getCmsSyncError() || 'Unable to save the book. Check the server connection and try again.');
       return;
     }
     setIsFormOpen(false);

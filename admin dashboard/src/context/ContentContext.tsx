@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
 import { Book, Series, Article, UserRecord, ReviewItem } from '../types/book';
 import { SiteConfig, DEFAULT_SITE_CONFIG } from '../types/siteConfig';
 import {
@@ -57,6 +57,7 @@ interface ContentContextValue {
   hasUnpublishedChanges: boolean;
   cmsSyncing: boolean;
   cmsSyncError: string | null;
+  getCmsSyncError: () => string | null;
   clearCmsSyncError: () => void;
   updateDraftConfig: (updater: (prev: SiteConfig) => SiteConfig) => void;
   saveDraftChanges: () => Promise<boolean>;
@@ -131,6 +132,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   const [draftConfig, setDraftConfig] = useState<SiteConfig>(() => loadDraftSiteConfig());
   const [cmsSyncing, setCmsSyncing] = useState(false);
   const [cmsSyncError, setCmsSyncError] = useState<string | null>(null);
+  const cmsSyncErrorRef = useRef<string | null>(null);
 
   const [books, setBooks] = useState<Book[]>([]);
   const [series, setSeries] = useState<Series[]>([]);
@@ -392,17 +394,21 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     create = false,
   ): Promise<boolean> => {
     if (!authUser) {
-      setCmsSyncError('Sign in before saving content.');
+      cmsSyncErrorRef.current = 'Sign in before saving content.';
+      setCmsSyncError(cmsSyncErrorRef.current);
       return false;
     }
     setCmsSyncing(true);
+    cmsSyncErrorRef.current = null;
     setCmsSyncError(null);
     try {
       const saved = await saveAdminContent(token, collection, record, create);
       updateState(saved);
       return true;
     } catch (err) {
-      setCmsSyncError(err instanceof Error ? err.message : 'Unable to save content to the server.');
+      cmsSyncErrorRef.current =
+        err instanceof Error ? err.message : 'Unable to save content to the server.';
+      setCmsSyncError(cmsSyncErrorRef.current);
       return false;
     } finally {
       setCmsSyncing(false);
@@ -739,7 +745,11 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         hasUnpublishedChanges,
         cmsSyncing,
         cmsSyncError,
-        clearCmsSyncError: () => setCmsSyncError(null),
+        getCmsSyncError: () => cmsSyncErrorRef.current,
+        clearCmsSyncError: () => {
+          cmsSyncErrorRef.current = null;
+          setCmsSyncError(null);
+        },
         updateDraftConfig,
         saveDraftChanges,
         publishSiteConfig,

@@ -67,7 +67,7 @@ async function cmsRequest<T>(
     throw new AuthApiError(
       res.status,
       err.code || 'CMS_REQUEST_FAILED',
-      err.message || 'CMS request failed.',
+      err.message || `CMS request failed with status ${res.status}.`,
     );
   }
 

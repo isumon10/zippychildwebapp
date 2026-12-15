@@ -59,10 +59,23 @@ async function supabaseRequest<T>(resource: string, init: RequestInit = {}): Pro
   });
   const text = await response.text();
   if (!response.ok) {
+    let detail = text.trim();
+    if (detail) {
+      try {
+        const parsed = JSON.parse(detail) as { message?: unknown; details?: unknown; hint?: unknown };
+        detail = [parsed.message, parsed.details, parsed.hint]
+          .filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+          .join(' ');
+      } catch {
+        // Keep the raw response text when Supabase does not return JSON.
+      }
+    }
     throw new SupabaseStoreError(
       502,
       'SUPABASE_REQUEST_FAILED',
-      `Supabase request failed with status ${response.status}.`,
+      detail
+        ? `Supabase request failed (${response.status}): ${detail}`
+        : `Supabase request failed with status ${response.status}.`,
     );
   }
   if (!text) return undefined as T;
